@@ -602,10 +602,23 @@
       applyAudio();
     }
 
-    // Audio graph ek hi baar banta hai; mic aur import dono isi me jaate hain
-    function buildGraph() {
-      if (!ctx) {
+    async function startMic() {
+      if (running) {
+        stream.getTracks().forEach(t => t.stop());
+        await ctx.close();
+        running = false;
+        $('startBtn').textContent = 'START';
+        $('recBtn').disabled = true;
+        $('led').classList.remove('on');
+        $('statusLine').textContent = 'Stopped.';
+        return;
+      }
+      try {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+        src = ctx.createMediaStreamSource(stream);
         inAnalyser = ctx.createAnalyser();
         outAnalyser = ctx.createAnalyser();
         gateNode = ctx.createGain();
@@ -627,6 +640,8 @@
         panL = ctx.createGain();
         panR = ctx.createGain();
 
+        src.connect(inAnalyser);
+        src.connect(bassFilter);
         bassFilter.connect(trebleFilter);
         trebleFilter.connect(gateNode);
 
@@ -659,41 +674,6 @@
         masterGain.connect(outAnalyser);
         masterGain.connect(ctx.destination);
         masterGain.connect(dest);
-
-      }
-      ctx.resume();
-      applyAudio();
-    }
-
-    let importNode;
-    function connectImport() {
-      buildGraph();
-      if (importNode) return;
-      importNode = ctx.createMediaElementSource($('importPlayer'));
-      importNode.connect(masterGain); // original awaaz
-      importNode.connect(delayL);     // echo + reverb
-      $('recBtn').disabled = false;
-    }
-
-    async function startMic() {
-      if (running) {
-        stream.getTracks().forEach(t => t.stop());
-        src.disconnect();
-        running = false;
-        $('startBtn').textContent = 'START';
-        $('recBtn').disabled = !importNode;
-        $('led').classList.remove('on');
-        $('statusLine').textContent = 'Stopped.';
-        return;
-      }
-      try {
-        buildGraph();
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-        });
-        src = ctx.createMediaStreamSource(stream);
-        src.connect(inAnalyser);
-        src.connect(bassFilter);
 
         running = true;
         $('startBtn').textContent = 'STOP';
@@ -779,7 +759,6 @@
     $('trebleSlider').oninput = e => { state.treble = parseFloat(e.target.value); syncUI(); };
     $('pingPongBtn').onclick = () => { state.pingPong = !state.pingPong; syncUI(); };
 
-    $('importPlayer').onplay = () => { if (ctx) ctx.resume(); };
     $('startBtn').onclick = startMic;
     $('importBtn').onclick = () => $('fileInput').click();
     $('fileInput').onchange = e => {
@@ -788,9 +767,7 @@
       $('importPlayer').src = URL.createObjectURL(f);
       $('importPlayer').loop = state.loop;
       $('importPlayer').style.display = 'block';
-      connectImport();
       $('importPlayer').play();
-      $('statusLine').textContent = 'Import audio par effects ON.';
     };
 
     // Recorder
