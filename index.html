@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ECHO BOX 2 — Digital Delay</title>
+  <meta name="theme-color" content="#121316" />
+ <link rel="manifest" href="manifest.json" /> 
+  <style>
+    :root {
+      --bg: #121316;
+      --chassis: linear-gradient(145deg, #ece9de 0%, #d8d4c5 55%, #c3beab 100%);
+      --chassis-border: #9f9a89;
+      --panel: linear-gradient(180deg, #1b1c1f 0%, #0d0e10 100%);
+      --ink-dark: #1e293b;
+      --accent: #0284c7;
+      --accent-bright: #38bdf8;
+      --switch-bg: linear-gradient(180deg, #27272a 0%, #111113 100%);
+      --emboss: #18181b;
+    }
+    body.theme-dark {
+      --bg: #0b0f17;
+      --chassis: linear-gradient(145deg, #1c2536 0%, #121824 60%, #0c1018 100%);
+      --chassis-border: #2b3a55;
+      --panel: linear-gradient(180deg, #141c2b 0%, #090d14 100%);
+      --ink-dark: #cbd5e1;
+      --accent: #2563eb;
+      --accent-bright: #60a5fa;
+      --switch-bg: linear-gradient(180deg, #1f2937 0%, #0b0f17 100%);
+      --emboss: #0f172a;
+    }
+    body.theme-sage {
+      --bg: #161b17;
+      --chassis: linear-gradient(145deg, #f3f1e6 0%, #e5e2d3 60%, #d3cfb9 100%);
+      --chassis-border: #9aa897;
+      --panel: linear-gradient(180deg, #242d26 0%, #161c17 100%);
+      --ink-dark: #2f3e34;
+      --accent: #6b856d;
+      --accent-bright: #95b397;
+      --switch-bg: linear-gradient(180deg, #5e7560 0%, #3d4f3f 100%);
+      --emboss: #334235;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 12px 36px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-head {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: #94a3b8;
+    }
+    .pill-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent-bright);
+      color: #fff;
+    }
+
+    /* Pedal Chassis */
+    .pedal {
+      background: var(--chassis);
+      border: 2px solid var(--chassis-border);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 22px 48px rgba(0,0,0,0.65), inset 0 2px 3px rgba(255,255,255,0.45);
+    }
+
+    .control-panel {
+      background: var(--panel);
+      border-radius: 13px;
+      padding: 12px 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .panel-top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .mini-toggle {
+      justify-self: start;
+      background: rgba(255,255,255,0.07);
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+    }
+    .mini-toggle.right { justify-self: end; }
+    .mini-toggle.on {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-bright);
+      color: #fff;
+    }
+
+    .check-wrap { text-align: center; }
+    .check-lbl { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #e2e8f0; }
+    .led {
+      width: 13px; height: 13px; border-radius: 50%;
+      margin: 4px auto 0;
+      background: #450a0a; border: 2px solid #18181b;
+    }
+    .led.on {
+      background: #ff2e2e;
+      box-shadow: 0 0 12px #ff2e2e, 0 0 22px #ef4444;
+    }
+
+    .knobs-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .knob-box { display: flex; flex-direction: column; align-items: center; }
+    .knob-name { font-size: 9px; font-weight: 800; color: #cbd5e1; margin-bottom: 5px; }
+    .knob {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, var(--accent-bright), var(--accent) 68%, #0c4a6e 100%);
+      border: 4px solid #111317;
+      box-shadow: 0 5px 10px rgba(0,0,0,0.75);
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+    }
+    .knob::after {
+      content: '';
+      position: absolute;
+      top: 5px; left: 50%; transform: translateX(-50%);
+      width: 4px; height: 14px;
+      background: #0f172a; border-radius: 2px;
+    }
+    .knob-val { font-size: 9px; font-weight: 700; color: #7dd3fc; margin-top: 5px; }
+
+    /* Sliders & Meters inside panel */
+    .sliders-box {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #cbd5e1;
+      margin-bottom: 3px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-bright);
+      cursor: pointer;
+    }
+    .meter-grid {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 5px 8px;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+    .meter-track {
+      height: 7px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #38bdf8, #f59e0b);
+      transition: width 0.06s linear;
+    }
+
+    /* Mid I/O strip */
+    .io-strip {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--ink-dark);
+      padding: 10px 4px 6px;
+    }
+    .badge {
+      background: var(--ink-dark);
+      color: #f8fafc;
+      padding: 0 4px;
+      border-radius: 2px;
+    }/* Footswitch */
+    .footswitch {
+      background: var(--switch-bg);
+      border-radius: 12px;
+      height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(0,0,0,0.45);
+      box-shadow: 0 6px 0 rgba(0,0,0,0.55);
+      cursor: pointer;
+      transition: transform 0.08s;
+    }
+    .footswitch:active { transform: translateY(4px); }
+    .emboss-title {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--emboss);
+      text-shadow: -1px -1px 1px rgba(0,0,0,0.7), 1px 1px 1px rgba(255,255,255,0.16);
+    }
+    .emboss-sub {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .emboss-state {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #38bdf8;
+      margin-top: 5px;
+    }
+
+    /* Transport Buttons */
+    .transport {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .t-btn {
+      padding: 12px 8px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+    }
+    .t-btn.start { background: #0284c7; border-color: #38bdf8; }
+    .t-btn.rec { background: #dc2626; border-color: #f87171; }
+    .t-btn.rec.live { animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: 0.65; } }
+
+    .status-line {
+      text-align: center;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    /* Settings Drawer */
+    .settings-view {
+      display: none;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 18px;
+      padding: 16px;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .settings-view.open { display: flex; }
+    .sec-title {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      background: #1f2937;
+      color: #e5e7eb;
+      border: 1px solid #374151;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .chip.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .wide-chip { width: 100%; text-align: center; }
+
+    .theme-card {
+      background: #f3f1e6;
+      color: #1f2937;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .theme-card.dark { background: #0f172a; color: #f8fafc; }
+    .theme-card.sage { background: #e8ece5; color: #243327; }
+    .theme-card.selected { border-color: #38bdf8; }
+
+    .rec-item {
+      background: #1f2937;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    audio { width: 100%; height: 32px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-bar">
+      <div>
+        <div class="brand-head">ECHO BOX 2</div>
+        <div class="brand-sub">DIGITAL DELAY</div>
+      </div>
+      <button class="pill-btn" id="openSettingsBtn">SETTINGS</button>
+    </div>
+
+    <!-- MAIN PEDAL VIEW -->
+    <div id="mainView">
+      <div class="pedal">
+        <div class="control-panel">
+          <div class="panel-top">
+            <button class="mini-toggle on" id="myVoiceBtn">MY VOICE: ON</button>
+            <div class="check-wrap">
+              <div class="check-lbl">CHECK</div>
+              <div class="led" id="led"></div>
+            </div>
+            <button class="mini-toggle right" id="loopBtn">LOOP</button>
+          </div>
+
+          <div class="knobs-row">
+            <div class="knob-box">
+              <div class="knob-name">E.LEVEL</div>
+              <div class="knob" data-param="level" data-min="0" data-max="1" data-val="0.45"></div>
+              <div class="knob-val" id="val-level">45%</div>
+            </div>
+            <div class="knob-box">
+              <div class="knob-name">FEEDBACK</div>
+              <div class="knob" data-param="feedback" data-min="0" data-max="0.88" data-val="0.42"></div>
+              <div class="knob-val" id="val-feedback">42%</div>
+            </div>
+            <div class="knob-box">
+              <div class="knob-name">TIME</div>
+              <div class="knob" data-param="time" data-min="0.08" data-max="1.2" data-val="0.62"></div>
+              <div class="knob-val" id="val-time">620 ms</div>
+            </div>
+            <div class="knob-box">
+              <div class="knob-name">MODE</div>
+              <div class="knob" data-param="mode" data-min="0" data-max="4" data-val="1"></div>
+              <div class="knob-val" id="val-mode">ANALOG</div>
+            </div>
+          </div>
+
+          <div class="sliders-box">
+            <div>
+              <div class="slider-row"><span>VOLUME</span><span id="volVal">1.5x</span></div>
+              <input type="range" id="volSlider" min="0" max="3" step="0.1" value="1.5" />
+            </div>
+            <div>
+              <div class="slider-row"><span>NOISE GATE</span><span id="gateVal">20%</span></div>
+              <input type="range" id="gateSlider" min="0" max="0.6" step="0.02" value="0.2" />
+            </div>
+            <div class="meter-grid">
+              <span>IN</span><div class="meter-track"><div class="meter-fill" id="inMeter"></div></div>
+              <span>OUT</span><div class="meter-track"><div class="meter-fill" id="outMeter"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="io-strip">
+          <div>&larr; OUTPUT <span class="badge">A</span> (MONO)</div>
+          <div>INPUT <span class="badge">A</span> &larr; MIC</div>
+        </div>
+
+        <div class="footswitch" id="footswitch">
+          <div class="emboss-title">ECHO BOX 2</div>
+          <div class="emboss-sub">Made by Junaid Razvi</div>
+          <div class="emboss-state" id="fxStateText">EFFECT ON</div>
+        </div>
+      </div>
+
+      <div class="status-line" id="statusLine">Connect earphones, then press START</div>
+
+      <div class="transport">
+        <button class="t-btn start" id="startBtn">START</button>
+        <button class="t-btn rec" id="recBtn" disabled>&bull; REC</button>
+        <button class="t-btn" id="importBtn">IMPORT</button>
+        <input type="file" id="fileInput" accept="audio/*" hidden />
+      </div>
+      <audio id="importPlayer" controls style="display:none;margin-top:8px;"></audio>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div class="settings-view" id="settingsView">
+      <div class="top-bar">
+        <div class="brand-head">SETTINGS</div>
+        <button class="pill-btn" id="backBtn">&lt; BACK</button>
+      </div>
+
+      <div>
+        <div class="sec-title">RECORDINGS</div>
+        <div id="recordingsList" class="status-line" style="text-align:left;">No recordings yet. Press START, then REC.</div>
+      </div>
+
+      <div>
+        <div class="sec-title">VOICE TONE</div>
+        <div class="slider-row"><span>BASS</span><span id="bassVal">+2</span></div>
+        <input type="range" id="bassSlider" min="-10" max="10" step="1" value="2" />
+        <div class="slider-row" style="margin-top:8px;"><span>TREBLE</span><span id="trebleVal">+2</span></div>
+        <input type="range" id="trebleSlider" min="-10" max="10" step="1" value="2" />
+      </div>
+
+      <div>
+        <div class="sec-title">PRESETS</div>
+        <div class="chip-row">
+          <button class="chip" data-preset="naat">NAAT</button>
+          <button class="chip" data-preset="hall">HALL</button>
+          <button class="chip" data-preset="slap">SLAP</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">EFFECTS</div>
+        <button class="chip wide-chip" id="pingPongBtn">PING-PONG (stereo): OFF</button>
+      </div>
+
+      <div>
+        <div class="sec-title">FAVOURITES</div>
+        <div class="chip-row">
+          <button class="chip" data-fav="1">FAV 1</button>
+          <button class="chip" data-fav="2">FAV 2</button>
+          <button class="chip" data-fav="3">FAV 3</button>
+          <button class="chip" id="saveFavBtn">SAVE</button>
+          <button class="chip" id="clearFavBtn">CLEAR</button>
+        </div>
+        <div class="status-line" style="text-align:left;margin-top:6px;" id="favHint">SAVE or CLEAR, then tap FAV 1, 2 or 3.</div>
+      </div>
+
+      <div>
+        <div class="sec-title">THEMES</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="theme-card selected" data-theme="">
+            <strong>CREAM JD</strong><span>Metallic Cream + Blue</span>
+          </div>
+          <div class="theme-card dark" data-theme="theme-dark">
+            <strong>ECHO DARK</strong><span>Navy + Blue</span>
+          </div>
+          <div class="theme-card sage" data-theme="theme-sage">
+            <strong>SAGE</strong><span>Ivory + Soft Green</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const modes = [
+      { name: 'STANDARD', filter: 4200, rev: 0.25 },
+      { name: 'ANALOG',   filter: 1650, rev: 0.45 },
+      { name: 'TAPE',     filter: 1150, rev: 0.38 },
+      { name: 'MASJID',   filter: 2100, rev: 0.68 },
+      { name: 'REVERSE',  filter: 1900, rev: 0.55 }
+    ];
+
+    const state = {
+      level: 0.45,
+      feedback: 0.42,
+      time: 0.62,
+      mode: 1,
+      volume: 1.5,
+      gate: 0.2,
+      bass: 2,
+      treble: 2,
+      myVoice: true,
+      fxOn: true,
+      pingPong: false,
+      loop: false
+    };
+
+    let ctx, stream, src, dryGain, wetGain, fbGain, lpFilter, bassFilter, trebleFilter, revNode, revGain, masterGain, dest;
+    let delayL, delayR, panL, panR, inAnalyser, outAnalyser, gateNode;
+    let running = false, recording = false, recorder, chunks = [];
+    let gateOpenUntil = 0;
+    let activeFavSlot = 1, holdTimer = null, tapTimes = [];
+
+    const $ = id => document.getElementById(id);
+
+    function makeImpulse(audioCtx, sec = 2.5, decay = 2.3) {
+      const len = audioCtx.sampleRate * sec;
+      const buf = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const ch = buf.getChannelData(c);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+      return buf;
+    }function applyAudio() {
+      if (!ctx) return;
+      const m = modes[Math.round(state.mode)];
+      const wet = state.fxOn ? state.level : 0;
+      dryGain.gain.setTargetAtTime(state.myVoice ? 1 : 0, ctx.currentTime, 0.04);
+      masterGain.gain.setTargetAtTime(state.volume, ctx.currentTime, 0.04);
+      bassFilter.gain.setTargetAtTime(state.bass, ctx.currentTime, 0.05);
+      trebleFilter.gain.setTargetAtTime(state.treble, ctx.currentTime, 0.05);
+      lpFilter.frequency.setTargetAtTime(m.filter, ctx.currentTime, 0.05);
+      fbGain.gain.setTargetAtTime(state.fxOn ? state.feedback : 0, ctx.currentTime, 0.05);
+      revGain.gain.setTargetAtTime(wet * m.rev, ctx.currentTime, 0.05);
+
+      if (state.pingPong) {
+        delayL.delayTime.setTargetAtTime(state.time * 0.75, ctx.currentTime, 0.05);
+        delayR.delayTime.setTargetAtTime(state.time, ctx.currentTime, 0.05);
+        wetGain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+        panL.gain.setTargetAtTime(wet, ctx.currentTime, 0.04);
+        panR.gain.setTargetAtTime(wet, ctx.currentTime, 0.04);
+      } else {
+        delayL.delayTime.setTargetAtTime(state.time, ctx.currentTime, 0.05);
+        delayR.delayTime.setTargetAtTime(state.time, ctx.currentTime, 0.05);
+        wetGain.gain.setTargetAtTime(wet, ctx.currentTime, 0.04);
+        panL.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+        panR.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+      }
+    }
+
+    function syncUI() {
+      $('myVoiceBtn').textContent = `MY VOICE: ${state.myVoice ? 'ON' : 'OFF'}`;
+      $('myVoiceBtn').classList.toggle('on', state.myVoice);
+      $('loopBtn').classList.toggle('on', state.loop);
+      $('volSlider').value = state.volume;
+      $('volVal').textContent = `${state.volume.toFixed(1)}x`;
+      $('gateSlider').value = state.gate;
+      $('gateVal').textContent = `${Math.round(state.gate * 100)}%`;
+      $('bassSlider').value = state.bass;
+      $('bassVal').textContent = `${state.bass > 0 ? '+' : ''}${state.bass}`;
+      $('trebleSlider').value = state.treble;
+      $('trebleVal').textContent = `${state.treble > 0 ? '+' : ''}${state.treble}`;
+      $('pingPongBtn').textContent = `PING-PONG (stereo): ${state.pingPong ? 'ON' : 'OFF'}`;
+      $('pingPongBtn').classList.toggle('active', state.pingPong);
+      $('fxStateText').textContent = state.fxOn ? 'EFFECT ON' : 'EFFECT OFF';
+      $('led').classList.toggle('on', running && state.fxOn);
+
+      document.querySelectorAll('.knob').forEach(k => {
+        const p = k.dataset.param;
+        const min = parseFloat(k.dataset.min), max = parseFloat(k.dataset.max);
+        const val = state[p];
+        const pct = (val - min) / (max - min);
+        k.style.transform = `rotate(${-135 + pct * 270}deg)`;
+        const lbl = $(`val-${p}`);
+        if (p === 'time') lbl.textContent = `${Math.round(val * 1000)} ms`;
+        else if (p === 'mode') lbl.textContent = modes[Math.round(val)].name;
+        else lbl.textContent = `${Math.round(pct * 100)}%`;
+      });
+      applyAudio();
+    }
+
+    // Audio graph ek hi baar banta hai; mic aur import dono isi me jaate hain
+    function buildGraph() {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        inAnalyser = ctx.createAnalyser();
+        outAnalyser = ctx.createAnalyser();
+        gateNode = ctx.createGain();
+        bassFilter = ctx.createBiquadFilter(); bassFilter.type = 'lowshelf'; bassFilter.frequency.value = 180;
+        trebleFilter = ctx.createBiquadFilter(); trebleFilter.type = 'highshelf'; trebleFilter.frequency.value = 3200;
+
+        dryGain = ctx.createGain();
+        wetGain = ctx.createGain();
+        delayL = ctx.createDelay(2.0);
+        delayR = ctx.createDelay(2.0);
+        fbGain = ctx.createGain();
+        lpFilter = ctx.createBiquadFilter(); lpFilter.type = 'lowpass';
+        revNode = ctx.createConvolver(); revNode.buffer = makeImpulse(ctx);
+        revGain = ctx.createGain();
+        masterGain = ctx.createGain();
+        dest = ctx.createMediaStreamDestination();
+
+        const merger = ctx.createChannelMerger(2);
+        panL = ctx.createGain();
+        panR = ctx.createGain();
+
+        bassFilter.connect(trebleFilter);
+        trebleFilter.connect(gateNode);
+
+        // Dry
+        gateNode.connect(dryGain);
+        dryGain.connect(masterGain);
+
+        // Delay loop
+        gateNode.connect(delayL);
+        delayL.connect(lpFilter);
+        lpFilter.connect(fbGain);
+        fbGain.connect(delayL);
+
+        lpFilter.connect(wetGain);
+        wetGain.connect(masterGain);
+
+        // Ping-pong stereo
+        lpFilter.connect(delayR);
+        delayL.connect(panL);
+        delayR.connect(panR);
+        panL.connect(merger, 0, 0);
+        panR.connect(merger, 0, 1);
+        merger.connect(masterGain);
+
+        // Reverb
+        lpFilter.connect(revNode);
+        revNode.connect(revGain);
+        revGain.connect(masterGain);
+
+        masterGain.connect(outAnalyser);
+        masterGain.connect(ctx.destination);
+        masterGain.connect(dest);
+
+      }
+      ctx.resume();
+      applyAudio();
+    }
+
+    let importNode;
+    function connectImport() {
+      buildGraph();
+      if (importNode) return;
+      importNode = ctx.createMediaElementSource($('importPlayer'));
+      importNode.connect(masterGain); // original awaaz
+      importNode.connect(delayL);     // echo + reverb
+      $('recBtn').disabled = false;
+    }
+
+    async function startMic() {
+      if (running) {
+        stream.getTracks().forEach(t => t.stop());
+        src.disconnect();
+        running = false;
+        $('startBtn').textContent = 'START';
+        $('recBtn').disabled = !importNode;
+        $('led').classList.remove('on');
+        $('statusLine').textContent = 'Stopped.';
+        return;
+      }
+      try {
+        buildGraph();
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+        src = ctx.createMediaStreamSource(stream);
+        src.connect(inAnalyser);
+        src.connect(bassFilter);
+
+        running = true;
+        $('startBtn').textContent = 'STOP';
+        $('recBtn').disabled = false;
+        $('statusLine').textContent = 'LIVE — Wired earphones recommended.';
+        syncUI();
+        tickMeters();
+      } catch {
+        $('statusLine').textContent = 'Mic permission allow karein (HTTPS / CodePen).';
+      }
+    }
+
+    function tickMeters() {
+      if (!running) return;
+      const inArr = new Uint8Array(inAnalyser.frequencyBinCount);
+      const outArr = new Uint8Array(outAnalyser.frequencyBinCount);
+      inAnalyser.getByteFrequencyData(inArr);
+      outAnalyser.getByteFrequencyData(outArr);
+      const inAvg = inArr.reduce((a, b) => a + b, 0) / inArr.length / 255;
+      const outAvg = outArr.reduce((a, b) => a + b, 0) / outArr.length / 255;
+      // Noise gate: real loudness (RMS) dekho, awaaz rukne par 400ms tak khula rakho
+      const wave = new Float32Array(inAnalyser.fftSize);
+      inAnalyser.getFloatTimeDomainData(wave);
+      const rms = Math.sqrt(wave.reduce((a, v) => a + v * v, 0) / wave.length);
+      if (rms >= state.gate * 0.05) gateOpenUntil = performance.now() + 400;
+      const open = state.gate === 0 || performance.now() < gateOpenUntil;
+      if (gateNode) gateNode.gain.setTargetAtTime(open ? 1 : 0.02, ctx.currentTime, 0.02);
+      $('inMeter').style.width = `${Math.min(100, inAvg * 160)}%`;
+      $('outMeter').style.width = `${Math.min(100, outAvg * 160)}%`;
+      requestAnimationFrame(tickMeters);
+    }
+
+    // Knobs drag
+    document.querySelectorAll('.knob').forEach(knob => {
+      const p = knob.dataset.param, min = parseFloat(knob.dataset.min), max = parseFloat(knob.dataset.max);
+      let startY, startVal;
+      knob.addEventListener('pointerdown', e => {
+        startY = e.clientY; startVal = state[p];
+        knob.setPointerCapture(e.pointerId);
+        const move = ev => {
+          const d = (startY - ev.clientY) / 130;
+          let v = Math.min(max, Math.max(min, startVal + d * (max - min)));
+          if (p === 'mode') v = Math.round(v);
+          state[p] = v;
+          syncUI();
+        };
+        const up = () => { knob.removeEventListener('pointermove', move); knob.removeEventListener('pointerup', up); };
+        knob.addEventListener('pointermove', move);
+        knob.addEventListener('pointerup', up);
+      });
+    });
+
+    // Footswitch: Tap = FX ON/OFF, Hold = Tap Tempo
+    const fs = $('footswitch');
+    fs.addEventListener('pointerdown', () => {
+      holdTimer = setTimeout(() => {
+        const now = performance.now();
+        tapTimes.push(now);
+        tapTimes = tapTimes.filter(t => now - t < 2500);
+        if (tapTimes.length >= 2) {
+          const avg = (tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1) / 1000;
+          state.time = Math.min(1.2, Math.max(0.08, avg));
+          syncUI();
+          $('statusLine').textContent = `Tap Tempo: ${Math.round(state.time * 1000)} ms`;
+        }
+        holdTimer = 'done';
+      }, 450);
+    });
+    fs.addEventListener('pointerup', () => {
+      if (holdTimer && holdTimer !== 'done') {
+        clearTimeout(holdTimer);
+        state.fxOn = !state.fxOn;
+        syncUI();
+      }
+      holdTimer = null;
+    });
+
+    $('myVoiceBtn').onclick = () => { state.myVoice = !state.myVoice; syncUI(); };
+    $('loopBtn').onclick = () => { state.loop = !state.loop; $('importPlayer').loop = state.loop; syncUI(); };
+    $('volSlider').oninput = e => { state.volume = parseFloat(e.target.value); syncUI(); };
+    $('gateSlider').oninput = e => { state.gate = parseFloat(e.target.value); syncUI(); };
+    $('bassSlider').oninput = e => { state.bass = parseFloat(e.target.value); syncUI(); };
+    $('trebleSlider').oninput = e => { state.treble = parseFloat(e.target.value); syncUI(); };
+    $('pingPongBtn').onclick = () => { state.pingPong = !state.pingPong; syncUI(); };
+
+    $('importPlayer').onplay = () => { if (ctx) ctx.resume(); };
+    $('startBtn').onclick = startMic;
+    $('importBtn').onclick = () => $('fileInput').click();
+    $('fileInput').onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      $('importPlayer').src = URL.createObjectURL(f);
+      $('importPlayer').loop = state.loop;
+      $('importPlayer').style.display = 'block';
+      connectImport();
+      $('importPlayer').play();
+      $('statusLine').textContent = 'Import audio par effects ON.';
+    };
+
+    // Recorder
+    $('recBtn').onclick = () => {
+      if (!recording) {
+        chunks = [];
+        recorder = new MediaRecorder(dest.stream);
+        recorder.ondataavailable = e => chunks.push(e.data);
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          const url = URL.createObjectURL(blob);
+          const wrap = document.createElement('div');
+          wrap.className = 'rec-item';
+          const aud = document.createElement('audio');
+          aud.controls = true; aud.src = url;
+          const dl = document.createElement('a');
+          dl.href = url; dl.download = `echo-box-2-${Date.now()}.webm`; dl.textContent = 'Download Recording';
+          dl.style.color = '#38bdf8'; dl.style.fontSize = '11px';
+          wrap.append(aud, dl);
+          if ($('recordingsList').textContent.startsWith('No recordings')) $('recordingsList').innerHTML = '';
+          $('recordingsList').prepend(wrap);
+        };
+        recorder.start();
+        recording = true;
+        $('recBtn').textContent = '■ STOP';
+        $('recBtn').classList.add('live');
+      } else {
+        recorder.stop();
+        recording = false;
+        $('recBtn').textContent = '• REC';
+        $('recBtn').classList.remove('live');
+      }
+    };
+
+    // Presets
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = btn.dataset.preset;
+        if (p === 'naat') { state.level = 0.45; state.feedback = 0.42; state.time = 0.62; state.mode = 3; state.bass = 2; state.treble = 2; }
+        if (p === 'hall') { state.level = 0.62; state.feedback = 0.58; state.time = 0.92; state.mode = 3; state.bass = 3; state.treble = 1; }
+        if (p === 'slap') { state.level = 0.35; state.feedback = 0.16; state.time = 0.14; state.mode = 1; state.bass = 1; state.treble = 3; }
+        syncUI();
+      };
+    });
+
+    // Favourites
+    document.querySelectorAll('[data-fav]').forEach(btn => {
+      btn.onclick = () => {
+        activeFavSlot = btn.dataset.fav;
+        document.querySelectorAll('[data-fav]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const saved = localStorage.getItem(`echobox2_fav_${activeFavSlot}`);
+        if (saved) {
+          Object.assign(state, JSON.parse(saved));
+          syncUI();
+          $('favHint').textContent = `Loaded FAV ${activeFavSlot}.`;
+        } else {
+          $('favHint').textContent = `FAV ${activeFavSlot} empty — tap SAVE.`;
+        }
+      };
+    });
+    $('saveFavBtn').onclick = () => {
+      localStorage.setItem(`echobox2_fav_${activeFavSlot}`, JSON.stringify(state));
+      $('favHint').textContent = `Saved to FAV ${activeFavSlot}.`;
+    };
+    $('clearFavBtn').onclick = () => {
+      localStorage.removeItem(`echobox2_fav_${activeFavSlot}`);
+      $('favHint').textContent = `Cleared FAV ${activeFavSlot}.`;
+    };
+
+    // Themes
+    document.querySelectorAll('.theme-card').forEach(card => {
+      card.onclick = () => {
+        document.body.className = card.dataset.theme;
+        document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+      };
+    });
+
+    // Navigation
+    $('openSettingsBtn').onclick = () => { $('mainView').style.display = 'none'; $('settingsView').classList.add('open'); };
+    $('backBtn').onclick = () => { $('settingsView').classList.remove('open'); $('mainView').style.display = 'block'; };
+
+    syncUI();
+  </script>
+</body>
+</html>
