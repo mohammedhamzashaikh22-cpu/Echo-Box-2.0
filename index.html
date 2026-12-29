@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ECHO BOX 2 — Digital Delay</title>
+  <meta name="theme-color" content="#121316" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #121316;
+      --chassis: linear-gradient(145deg, #ece9de 0%, #d8d4c5 55%, #c3beab 100%);
+      --chassis-border: #9f9a89;
+      --panel: linear-gradient(180deg, #1b1c1f 0%, #0d0e10 100%);
+      --ink-dark: #1e293b;
+      --accent: #0284c7;
+      --accent-bright: #38bdf8;
+      --switch-bg: linear-gradient(180deg, #27272a 0%, #111113 100%);
+      --emboss: #18181b;
+    }
+    body.theme-dark {
+      --bg: #0b0f17;
+      --chassis: linear-gradient(145deg, #1c2536 0%, #121824 60%, #0c1018 100%);
+      --chassis-border: #2b3a55;
+      --panel: linear-gradient(180deg, #141c2b 0%, #090d14 100%);
+      --ink-dark: #cbd5e1;
+      --accent: #2563eb;
+      --accent-bright: #60a5fa;
+      --switch-bg: linear-gradient(180deg, #1f2937 0%, #0b0f17 100%);
+      --emboss: #0f172a;
+    }
+    body.theme-sage {
+      --bg: #161b17;
+      --chassis: linear-gradient(145deg, #f3f1e6 0%, #e5e2d3 60%, #d3cfb9 100%);
+      --chassis-border: #9aa897;
+      --panel: linear-gradient(180deg, #242d26 0%, #161c17 100%);
+      --ink-dark: #2f3e34;
+      --accent: #6b856d;
+      --accent-bright: #95b397;
+      --switch-bg: linear-gradient(180deg, #5e7560 0%, #3d4f3f 100%);
+      --emboss: #334235;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 14px 12px 40px;
+    }
+    button { font-family: inherit; }
+    .app-shell { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 12px; }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand-head { font-size: 16px; font-weight: 900; letter-spacing: 1.5px; }
+    .brand-sub { font-size: 10px; letter-spacing: 2px; color: #94a3b8; }
+    .pill-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 999px;
+      padding: 7px 12px; font-size: 11px; font-weight: 800; letter-spacing: 0.8px; cursor: pointer;
+    }
+
+    /* ---------- Pedal ---------- */
+    .pedal {
+      background: var(--chassis); border: 2px solid var(--chassis-border); border-radius: 20px;
+      padding: 14px; box-shadow: 0 22px 48px rgba(0,0,0,0.65), inset 0 2px 3px rgba(255,255,255,0.45);
+    }
+    .control-panel {
+      background: var(--panel); border-radius: 13px; padding: 12px 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .panel-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .mini-meters { display: grid; grid-template-columns: 22px 1fr; gap: 4px 6px; align-items: center;
+      font-size: 8px; font-weight: 800; color: #94a3b8; }
+    .meter-track { height: 6px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #38bdf8, #f59e0b); }
+    .check-wrap { text-align: center; }
+    .check-lbl { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #e2e8f0; }
+    .led { width: 13px; height: 13px; border-radius: 50%; margin: 4px auto 0; background: #450a0a; border: 2px solid #18181b; }
+    .led.on { background: #ff2e2e; box-shadow: 0 0 12px #ff2e2e, 0 0 22px #ef4444; }
+    .panel-state { justify-self: end; font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #7dd3fc; text-align: right; }
+
+    .row-head { display: none; font-size: 10px; font-weight: 900; letter-spacing: 1.5px; color: #7dd3fc; margin: 4px 2px 2px;
+      justify-content: space-between; align-items: center; }
+    body.dual .row-head { display: flex; }
+    #shortBlock { display: none; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08); }
+    body.dual #shortBlock { display: block; }
+    .tap-mini { background: rgba(56,189,248,0.2); border: 1px solid var(--accent-bright); color: #e0f2fe;
+      border-radius: 999px; padding: 3px 12px; font-size: 10px; font-weight: 900; cursor: pointer; }
+
+    .knobs-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1.9fr; gap: 4px; }
+    .knob-box { display: flex; flex-direction: column; align-items: center; }
+    .knob-name { font-size: 9px; font-weight: 800; color: #cbd5e1; margin-bottom: 5px; }
+    .knob {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, var(--accent-bright), var(--accent) 68%, #0c4a6e 100%);
+      border: 4px solid #111317; box-shadow: 0 5px 10px rgba(0,0,0,0.75);
+      position: relative; cursor: grab; touch-action: none;
+    }
+    .knob::after { content: ''; position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+      width: 4px; height: 14px; background: #0f172a; border-radius: 2px; }
+    .knob-val { font-size: 11px; font-weight: 800; color: #7dd3fc; margin-top: 6px; }
+    .knob-val::before, .knob-val::after { content: '\2022'; color: #475569; margin: 0 5px; font-size: 9px; }
+    .ms-val { font-size: 8px; color: #94a3b8; margin-top: 1px; min-height: 10px; }
+    .dial { position: relative; width: 112px; height: 100px; display: flex; align-items: center; justify-content: center; }
+    .ring-lbl { position: absolute; left: 50%; top: 50%; font-size: 7px; font-weight: 800; color: #94a3b8; white-space: nowrap;
+      transform: translate(-50%, -50%) rotate(var(--a)) translateY(-47px) rotate(calc(-1 * var(--a))); }
+    .ring-lbl.active { color: #7dd3fc; }
+
+    .pedal-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .pbtn {
+      background: var(--switch-bg); color: #e2e8f0; border: 1px solid rgba(0,0,0,0.5);
+      border-radius: 10px; padding: 8px 2px 6px; cursor: pointer; text-align: center;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.5);
+    }
+    .pbtn b { display: block; font-size: 13px; letter-spacing: 0.5px; }
+    .pbtn small { display: block; font-size: 7.5px; letter-spacing: 0.6px; opacity: 0.75; margin-top: 2px; }
+    .pbtn.on { background: var(--accent); color: #fff; box-shadow: 0 0 10px var(--accent-bright); }
+    .pbtn.rec.on { background: #dc2626; box-shadow: 0 0 10px #ef4444; animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: 0.65; } }
+
+    .seg { display: grid; grid-template-columns: 1fr 1fr; background: rgba(0,0,0,0.18); border-radius: 999px; padding: 3px; margin-top: 12px; }
+    .seg button { border: 0; background: transparent; color: var(--ink-dark); font-weight: 900; font-size: 12px;
+      letter-spacing: 1px; padding: 8px 0; border-radius: 999px; cursor: pointer; }
+    .seg button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+
+    /* ---------- Tabs ---------- */
+    .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .tab {
+      background: #1a1d23; color: #94a3b8; border: 1px solid #2a2f3a; border-radius: 12px;
+      padding: 9px 2px 7px; cursor: pointer; font-size: 8.5px; font-weight: 800; letter-spacing: 0.4px;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .tab svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tab.on { color: var(--accent-bright); border-color: var(--accent-bright); background: #101820; }
+
+    .tab-card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 14px; display: none; flex-direction: column; gap: 11px; }
+    .tab-card.open { display: flex; }
+    .tab-card h3 { margin: 0; font-size: 15px; letter-spacing: 1px; color: #7dd3fc; }
+    .note { font-size: 11px; color: #94a3b8; line-height: 1.45; }
+    .warn { background: #3a2a1d; border-left: 4px solid #f97316; color: #fed7aa; border-radius: 8px; padding: 9px 10px; font-size: 11px; line-height: 1.45; }
+    .status-line { font-size: 12px; color: #cbd5e1; }
+    .status-line.small { font-size: 11px; color: #94a3b8; }
+    .btn {
+      background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-radius: 12px;
+      padding: 12px 8px; font-size: 12px; font-weight: 900; letter-spacing: 0.6px; cursor: pointer;
+    }
+    .btn.primary { background: #0284c7; border-color: #38bdf8; }
+    .btn.red { background: #dc2626; border-color: #f87171; }
+    .btn.live { animation: pulse 1s infinite; }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn.on { background: #0369a1; border-color: #38bdf8; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .slider-row { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: 0.8px; color: #cbd5e1; margin-bottom: 3px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-bright); cursor: pointer; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; padding: 6px 0; }
+    .switch { width: 46px; height: 26px; background: #334155; border-radius: 999px; position: relative; cursor: pointer; border: 0; padding: 0; flex: none; }
+    .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+    .switch.on { background: #2563eb; }
+    .switch.on::after { left: 23px; }
+    .sec-title { font-size: 11px; font-weight: 900; letter-spacing: 1.5px; color: #38bdf8; margin: 4px 0 0; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { background: #1f2937; color: #e5e7eb; border: 1px solid #374151; border-radius: 10px; padding: 9px 12px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .chip.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .out-item { background: #0b1220; border: 1px solid #1f2937; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .out-item audio { width: 100%; height: 34px; }
+    .out-item .name { font-size: 11px; color: #cbd5e1; font-weight: 700; }
+    .out-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .libList { display: flex; flex-direction: column; gap: 8px; }
+    .libList.note { display: block; }
+    .out-actions .btn { flex: 1; padding: 8px; font-size: 11px; }
+    input[type="text"], input[type="search"] { width: 100%; background: #0b1220; border: 1px solid #334155; color: #f1f5f9; border-radius: 10px; padding: 10px; font-size: 13px; user-select: text; }
+
+    /* Presets */
+    .preset { border: 1px dashed #334155; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #0b1220; }
+    .preset .pn { font-size: 14px; font-weight: 800; }
+    .preset .badge { font-size: 9px; background: #1d4ed8; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
+    .preset .ps { font-size: 10.5px; color: #94a3b8; letter-spacing: 0.3px; }
+    .preset .out-actions .btn { padding: 8px 4px; }
+
+    /* Equalizer */
+    .eq-box { background: #0b0f17; border-radius: 14px; padding: 12px 8px; border: 1px solid #1f2937; }
+    .eq-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 900; letter-spacing: 1.5px; padding: 0 6px 8px; }
+    .eq-led { width: 12px; height: 12px; border-radius: 50%; background: #475569; cursor: pointer; border: 0; }
+    .eq-led.on { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; }
+    .eq-cols { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .eq-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .eq-v { font-size: 13px; font-weight: 800; }
+    .eq-track { position: relative; width: 44px; height: 170px; touch-action: none; cursor: pointer; }
+    .eq-track::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: #1e293b; border-radius: 3px; }
+    .eq-track::after { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; height: 1px; background: #475569; }
+    .eq-thumb { position: absolute; left: 50%; width: 34px; height: 18px; margin: -9px 0 0 -17px; border-radius: 6px;
+      background: linear-gradient(180deg, #7dd3fc, #0284c7); box-shadow: 0 3px 6px rgba(0,0,0,0.6); z-index: 2; }
+    .eq-f { font-size: 11px; color: #7dd3fc; text-align: center; line-height: 1.2; }
+    .eq-f small { display: block; font-size: 9px; color: #64748b; }
+    .eq-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .eq-presets .btn.active { background: #1d4ed8; border-color: #38bdf8; }
+
+    /* Footswitch */
+    .footswitch {
+      background: var(--switch-bg); border-radius: 12px; height: 120px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; border: 2px solid rgba(0,0,0,0.45);
+      box-shadow: 0 6px 0 rgba(0,0,0,0.55); cursor: pointer; transition: transform 0.08s; position: relative;
+    }
+    .footswitch:active { transform: translateY(4px); }
+    .fs-hint { position: absolute; top: 8px; right: 12px; font-size: 8px; letter-spacing: 1.5px; color: #64748b; font-weight: 800; }
+    .emboss-title { font-size: 30px; font-weight: 900; letter-spacing: 3px; color: var(--emboss);
+      text-shadow: -1px -1px 1px rgba(0,0,0,0.7), 1px 1px 1px rgba(255,255,255,0.16); }
+    .emboss-sub { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: #94a3b8; margin-top: 4px; }
+    .emboss-state { font-size: 10px; font-weight: 900; letter-spacing: 2px; color: #38bdf8; margin-top: 5px; }
+
+    .theme-card { background: #f3f1e6; color: #1f2937; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; border: 2px solid transparent; cursor: pointer; }
+    .theme-card strong { font-size: 12px; letter-spacing: 1px; }
+    .theme-card span { font-size: 10px; opacity: 0.7; }
+    .theme-card.dark { background: #1c2536; color: #e2e8f0; }
+    .theme-card.sage { background: #e5e2d3; color: #2f3e34; }
+    .theme-card.selected { border-color: #38bdf8; }
+
+    /* Welcome */
+    #welcome { position: fixed; inset: 0; background: #f3eedd; color: #1c1917; z-index: 50; display: none; flex-direction: column; padding: 18px 20px 20px; overflow-y: auto; }
+    #welcome.open { display: flex; }
+    #welcome .skip { align-self: flex-end; background: transparent; border: 1px solid #c8bfa5; border-radius: 999px; padding: 7px 16px; font-weight: 800; color: #1c1917; cursor: pointer; }
+    .w-icon { width: 70px; height: 70px; border-radius: 50%; background: #1d4ed8; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 18px auto 10px; box-shadow: 0 6px 14px rgba(29,78,216,0.35); }
+    #wTitle { text-align: center; font-size: 28px; font-weight: 900; margin: 6px 0 14px; }
+    #wBody { font-size: 16.5px; line-height: 1.55; flex: 1; user-select: text; }
+    #wBody ul, #wBody ol { padding-left: 22px; margin: 0; }
+    #wBody li { margin-bottom: 9px; }
+    #wBody .made { margin-top: 16px; text-align: center; font-weight: 800; letter-spacing: 1px; color: #1d4ed8; }
+    .w-dots { display: flex; justify-content: center; gap: 12px; margin: 14px 0; }
+    .w-dots i { width: 11px; height: 11px; border-radius: 50%; background: #b9b19a; }
+    .w-dots i.on { width: 30px; border-radius: 999px; background: #1d4ed8; }
+    .w-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .w-nav button { padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 900; cursor: pointer; border: 1px solid #c8bfa5; background: #ddd5bd; color: #1c1917; }
+    .w-nav button.next { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    .w-nav button:only-child { grid-column: 1 / -1; }
+
+    /* ===== Layout v2: one whole pedal, tabs fixed at the bottom ===== */
+    body { padding-bottom: var(--R, 110px); }
+    body.dual.sheet-open { padding-bottom: calc(46vh + var(--R, 110px)); }
+    #fitWrap { position: relative; margin: 0 auto; }
+    #fit { width: 390px; position: absolute; left: 0; top: 0; transform-origin: top left; }
+    #sheet { max-width: 440px; }
+    .ctrl-grid { display: grid; grid-template-columns: 1fr 58px 58px 1fr; gap: 10px 10px; align-items: center; margin-top: 14px; }
+    .lbl b { display: block; font-size: 15px; font-weight: 900; letter-spacing: 0.5px; color: var(--accent); line-height: 1.1; }
+    .lbl small { display: block; font-size: 10px; font-weight: 700; color: var(--accent); opacity: 0.75; letter-spacing: 0.5px; }
+    .lbl.r { text-align: right; }
+    .pbtn { padding: 0; height: 40px; font-size: 14px; font-weight: 900; letter-spacing: 0.5px; border-radius: 10px;
+      background: var(--accent); color: #fff; border: 1px solid rgba(0,0,0,0.35); box-shadow: 0 3px 0 rgba(0,0,0,0.45); }
+    .pbtn.on { background: var(--accent-bright); color: #06202e; box-shadow: 0 0 12px var(--accent-bright); }
+    .pbtn.rec { font-size: 22px; color: #ff4d4d; }
+    .pbtn.rec.on { background: #7f1d1d; color: #fff; box-shadow: 0 0 12px #ef4444; }
+    .pedal-title { margin-top: 12px; display: flex; align-items: baseline; justify-content: center; gap: 8px; color: var(--accent); }
+    .pedal-title .t1 { font-size: 44px; font-weight: 800; letter-spacing: -0.5px; }
+    .pedal-title .t2 { font-size: 44px; font-weight: 300; }
+    .pedal-sub { text-align: center; font-size: 10px; font-weight: 800; letter-spacing: 2px; color: var(--accent); opacity: 0.8; margin-bottom: 12px; }
+    .footswitch { height: 190px; margin-top: 4px; border-radius: 16px; background: linear-gradient(180deg, #202125 0%, #101113 100%);
+      border: 3px solid rgba(255,255,255,0.12); box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 6px 0 rgba(0,0,0,0.35); gap: 2px; }
+    .emboss-title { font-size: 54px; letter-spacing: 6px; color: #1c1d21; }
+    .emboss-sub { letter-spacing: 6px; color: #3b3f48; font-size: 9px; }
+    .bypass { margin-top: 18px; display: flex; align-items: center; gap: 8px; background: #0a0a0b; border: 1px solid #2b2d33; border-radius: 999px; padding: 7px 18px; }
+    .bypass .bled { width: 11px; height: 11px; border-radius: 50%; background: #ff2e2e; box-shadow: 0 0 8px #ff2e2e; }
+    .bypass span { font-size: 12px; font-weight: 900; letter-spacing: 3px; color: #cbd5e1; }
+    .footswitch.off .bled { background: #3f1111; box-shadow: none; }
+    .footswitch .emboss-state { display: none; }
+    .knurl { width: 100px; height: 38px; margin: 8px auto -26px; border-radius: 10px; border: 2px solid rgba(0,0,0,0.5);
+      background: repeating-linear-gradient(90deg, #17181b 0 4px, #2a2c31 4px 8px); box-shadow: 0 6px 12px rgba(0,0,0,0.6); }
+
+    .tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 414px;
+      padding: 8px 12px 14px; background: var(--bg); z-index: 20; }
+    #sheet { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 366px;
+      bottom: 86px; max-height: 46vh; display: none; flex-direction: column; z-index: 15;
+      background: #111827; border: 1px solid #2b3a55; border-radius: 18px; box-shadow: 0 -10px 30px rgba(0,0,0,0.6); }
+    #sheet.open { display: flex; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 6px; font-size: 15px; font-weight: 900; letter-spacing: 1.2px; color: #7dd3fc; }
+    #sheetClose { background: transparent; border: 1px solid #334155; color: #e2e8f0; width: 32px; height: 32px; border-radius: 50%; font-size: 14px; cursor: pointer; }
+    .sheet-body { overflow-y: auto; padding: 0 14px 14px; }
+    .tab-card { background: none; border: 0; padding: 0; }
+    .tab-card h3 { display: none; }
+
+    /* ===== Compact: same pedal, less empty space, so it can show bigger ===== */
+    body { padding: 8px 8px var(--R, 110px); }
+    .app-shell { gap: 8px; }
+    .control-panel { padding: 10px 8px; }
+    .panel-top { margin-bottom: 4px; }
+    .dial { height: 92px; }
+    .ctrl-grid { margin-top: 10px; gap: 8px 10px; }
+    .pbtn { height: 36px; }
+    .seg { margin-top: 10px; }
+    .seg button { padding: 6px 0; }
+    .pedal-title { margin-top: 6px; }
+    .pedal-title .t1, .pedal-title .t2 { font-size: 36px; line-height: 1.1; }
+    .pedal-sub { margin-bottom: 8px; }
+    .footswitch { height: 128px; }
+    .emboss-title { font-size: 42px; letter-spacing: 5px; }
+    .bypass { margin-top: 8px; padding: 5px 16px; }
+    .knurl { width: 90px; height: 28px; margin: 6px auto -20px; }
+    .tabbar { padding: 6px 10px 10px; gap: 5px; }
+    .tab { padding: 6px 2px 5px; gap: 3px; }
+    .tab svg { width: 17px; height: 17px; }
+  </style>
+</head>
+<body>
+  <!-- Welcome screens -->
+  <div id="welcome">
+    <button class="skip" id="wSkip">Skip</button>
+    <div class="w-icon" id="wIcon">🎙</div>
+    <div id="wTitle"></div>
+    <div id="wBody"></div>
+    <div class="w-dots" id="wDots"></div>
+    <div class="w-nav"><button id="wBack">Back</button><button class="next" id="wNext">Next</button></div>
+  </div>
+
+  <div class="app-shell">
+    <div class="top-bar">
+      <div>
+        <div class="brand-head">ECHO BOX 2</div>
+        <div class="brand-sub">DIGITAL DELAY</div>
+      </div>
+      <button class="pill-btn" id="guideBtn">GUIDE</button>
+    </div>
+
+    <!-- ================= PEDAL ================= -->
+    <div id="fitWrap"><div id="fit">
+    <div class="pedal">
+      <div class="control-panel">
+        <div class="panel-top">
+          <div class="mini-meters">
+            <span>IN</span><div class="meter-track"><div class="meter-fill" id="inMeter"></div></div>
+            <span>OUT</span><div class="meter-track"><div class="meter-fill" id="outMeter"></div></div>
+          </div>
+          <div class="check-wrap"><div class="check-lbl">CHECK</div><div class="led" id="led"></div></div>
+          <div class="panel-state" id="panelState">IDLE</div>
+        </div>
+
+        <div class="row-head"><span>LONG DELAY</span><span></span></div>
+        <div class="knobs-row" id="rowL"></div>
+
+        <div id="shortBlock">
+          <div class="row-head"><span>SHORT DELAY</span><button class="tap-mini" id="tapShortBtn">TAP</button></div>
+          <div class="knobs-row" id="rowS"></div>
+        </div>
+      </div>
+
+      <div class="ctrl-grid">
+        <div class="lbl l"><b>RECORD</b><small>(LIVE MIC)</small></div>
+        <button class="pbtn rec" id="pedRec">&bull;</button>
+        <button class="pbtn" id="pedPP">L&harr;R</button>
+        <div class="lbl r"><b>PING-PONG</b><small id="ppState">(OFF)</small></div>
+        <div class="lbl l"><b>TAP TEMPO</b><small id="tapState">(0 ms)</small></div>
+        <button class="pbtn" id="tapBtn">TAP</button>
+        <button class="pbtn" id="holdBtn">LOOP</button>
+        <div class="lbl r"><b>HOLD</b><small>(ECHO LOOP)</small></div>
+      </div>
+
+      <div class="seg" id="delaySeg">
+        <button data-dual="0" class="on">Single</button>
+        <button data-dual="1">Dual</button>
+      </div>
+
+      <div class="pedal-title"><span class="t1">Echo Box</span><span class="t2">2</span></div>
+      <div class="pedal-sub">DIGITAL DELAY &middot; Made by Junaid Razvi</div>
+
+      <div class="footswitch" id="footswitch">
+        <div class="fs-hint">HOLD = TEMPO</div>
+        <div class="emboss-title">EBX 2</div>
+        <div class="emboss-sub">ECHO BOX 2</div>
+        <div class="bypass"><i class="bled"></i><span id="fxStateText">EFFECT ON</span></div>
+      </div>
+      <div class="knurl"></div>
+    </div>
+    </div></div>
+
+    <!-- ================= TABS ================= -->
+    <div class="tabbar" id="tabbar">
+      <button class="tab" data-tab="live"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>LIVE MIC</button>
+      <button class="tab" data-tab="file"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>FILE ECHO</button>
+      <button class="tab" data-tab="presets"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>PRESETS</button>
+      <button class="tab" data-tab="eq"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="18" cy="8" r="2"/></svg>EQUALIZER</button>
+      <button class="tab" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>SETTINGS</button>
+    </div>
+
+    <div id="sheet">
+      <div class="sheet-head"><span id="sheetTitle"></span><button id="sheetClose" aria-label="Close">&#10005;</button></div>
+      <div class="sheet-body">
+    <!-- LIVE MIC -->
+    <div class="tab-card" id="tab-live">
+      <h3>LIVE MIC</h3>
+      <div class="warn"><b>Careful:</b> use earphones, or keep the speaker away from the mic, otherwise you will get a loud whistle (feedback).</div>
+      <div class="grid2">
+        <button class="btn primary" id="startBtn">START LIVE</button>
+        <button class="btn red" id="recBtn">&bull; REC</button>
+      </div>
+      <div class="grid2">
+        <button class="btn on" id="myVoiceBtn">MY VOICE: ON</button>
+        <button class="btn on" id="monitorBtn">LIVE SOUND: ON</button>
+      </div>
+      <div class="status-line" id="statusLine">Connect earphones, then press START LIVE.</div>
+      <div class="status-line small" id="latLine"></div>
+      <div class="status-line small" id="clipLine" style="color:#fbbf24"></div>
+      <div>
+        <div class="slider-row"><span>VOLUME</span><span id="volVal">1.2x</span></div>
+        <input type="range" id="volSlider" min="0" max="3" step="0.1" value="1.2" />
+      </div>
+      <div>
+        <div class="slider-row"><span>NOISE GATE</span><span id="gateVal">10%</span></div>
+        <input type="range" id="gateSlider" min="0" max="0.6" step="0.02" value="0.1" />
+      </div>
+      <button class="btn on" id="clearBtn">CLEAR VOICE: ON</button>
+      <div class="note">CLEAR VOICE cuts low rumble and lifts the words a little, so the recitation sounds clearer. Switch it off if your voice sounds too sharp.</div>
+      <div class="note">LIVE SOUND OFF = you do not hear yourself, but REC still records the echo (direct record).</div>
+      <div class="sec-title">NEW RECORDING</div>
+      <div id="recList" class="note">No new recording yet. Press START LIVE, then REC.</div>
+      <div class="sec-title">SAVED IN APP</div>
+      <div class="libList note"></div>
+    </div>
+
+    <!-- FILE ECHO -->
+    <div class="tab-card" id="tab-file">
+      <h3>FILE ECHO</h3>
+      <div class="note">Pick any naat, audio or video file (only the sound of a video is used). Add echo, listen, and save.</div>
+      <button class="btn" id="chooseBtn">CHOOSE FILE</button>
+      <input type="file" id="fileInput" accept="audio/*,video/*" hidden />
+      <div class="status-line" id="fileName">No file chosen yet.</div>
+      <div class="grid2">
+        <button class="btn primary" id="playBtn" disabled>PLAY</button>
+        <button class="btn" id="stopBtn" disabled>STOP</button>
+      </div>
+      <div>
+        <div class="slider-row"><span id="curT">0:00</span><span id="durT">0:00</span></div>
+        <input type="range" id="seek" min="0" max="1000" value="0" />
+      </div>
+      <div class="grid2">
+        <button class="btn" id="repeatBtn">REPEAT: OFF</button>
+        <button class="btn on" id="baBtn">AFTER (echo)</button>
+      </div>
+      <div class="note">REPEAT ON plays the file again and again. BEFORE / AFTER switches between the original and the echo sound without losing your place. Knobs work live while it plays.</div>
+      <button class="btn primary" id="saveEchoBtn" disabled>SAVE ECHO FILE</button>
+      <div class="status-line small" id="fileStatus"></div>
+      <div id="fileOut"></div>
+      <div class="sec-title">SAVED IN APP</div>
+      <div class="libList note"></div>
+    </div>
+
+    <!-- PRESETS -->
+    <div class="tab-card" id="tab-presets">
+      <h3>PRESETS</h3>
+      <button class="btn primary" id="savePresetBtn">SAVE NEW PRESET</button>
+      <input type="search" id="presetSearch" placeholder="Search presets..." />
+      <div id="presetList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+
+    <!-- EQUALIZER -->
+    <div class="tab-card" id="tab-eq">
+      <h3>EQUALIZER</h3>
+      <div class="eq-box">
+        <div class="eq-head"><span>5 BAND EQUALIZER</span><button class="eq-led on" id="eqLed" aria-label="EQ on/off"></button></div>
+        <div class="eq-cols" id="eqCols"></div>
+      </div>
+      <div class="eq-presets" id="eqPresets">
+        <button class="btn" data-eqp="naat">NAAT VOICE</button>
+        <button class="btn" data-eqp="flat">FLAT</button>
+        <button class="btn" data-eqp="bass">BASS BOOST</button>
+        <button class="btn" data-eqp="clear">CLEAR VOCAL</button>
+      </div>
+      <div class="sec-title">WHERE TO APPLY</div>
+      <div class="toggle-row"><span>Live Mic</span><button class="switch on" id="eqLiveSw"></button></div>
+      <div class="toggle-row"><span>File Echo</span><button class="switch on" id="eqFileSw"></button></div>
+      <div class="note">Drag the sliders up or down (80 Hz to 10 kHz, &plusmn;12 dB). Tap the dot to switch the equalizer on or off.</div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="tab-card" id="tab-settings">
+      <h3>SETTINGS</h3>
+      <div class="sec-title">DELAY TYPE</div>
+      <div class="note">Dual runs two delays at once: LONG (big echo) on top, SHORT (tight echo) below.</div>
+      <div class="seg" style="margin-top:0;background:#1e293b;" id="delaySeg2">
+        <button data-dual="0" class="on" style="color:#cbd5e1">Single</button>
+        <button data-dual="1" style="color:#cbd5e1">Dual</button>
+      </div>
+      <div class="sec-title">VOLUME</div>
+      <div>
+        <div class="slider-row"><span>MIC BOOST</span><span id="micBoostVal">+0 dB</span></div>
+        <input type="range" id="micBoostSlider" min="0" max="20" step="1" value="0" />
+      </div>
+      <div>
+        <div class="slider-row"><span>OUTPUT BOOST</span><span id="outBoostVal">+0 dB</span></div>
+        <input type="range" id="outBoostSlider" min="0" max="12" step="1" value="0" />
+      </div>
+      <div class="note">Raise these if the sound is quiet. A limiter is always on, so the sound should not crackle.</div>
+      <div class="sec-title">EFFECT</div>
+      <button class="btn" id="ppSettingsBtn">PING-PONG (stereo): OFF</button>
+      <div class="sec-title">THEMES</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="theme-card selected" data-theme=""><strong>CREAM JD</strong><span>Metallic Cream + Blue</span></div>
+        <div class="theme-card dark" data-theme="theme-dark"><strong>ECHO DARK</strong><span>Navy + Blue</span></div>
+        <div class="theme-card sage" data-theme="theme-sage"><strong>SAGE</strong><span>Ivory + Soft Green</span></div>
+      </div>
+      <div class="sec-title">HELP</div>
+      <button class="btn" id="guideBtn2">SHOW GUIDE AGAIN</button>
+    </div>
+
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  /* ---------- Modes (like a real delay pedal) ---------- */
+  const MODES = [
+    { name: '50ms',     min: 0.0125, max: 0.05, filter: 4200, rev: 0.20 },
+    { name: '200ms',    min: 0.0125, max: 0.2,  filter: 4200, rev: 0.25 },
+    { name: '800ms',    min: 0.05,   max: 0.8,  filter: 3500, rev: 0.40 },
+    { name: '3200ms',   min: 0.2,    max: 3.2,  filter: 3500, rev: 0.55 },
+    { name: 'MODULATE', min: 0.02,   max: 0.4,  filter: 3800, rev: 0.35 },
+    { name: 'ANALOG',   min: 0.0125, max: 0.8,  filter: 1650, rev: 0.45 }
+  ];
+  const SHORT_MODES = [MODES[0], MODES[1], MODES[5]];
+  const modeList = s => (s ? SHORT_MODES : MODES);
+  const EQ_F = [80, 250, 1000, 4000, 10000];
+  const EQ_PRESETS = { naat: [2, 1, -1, 3, 3], flat: [0, 0, 0, 0, 0], bass: [6, 3, 0, -1, 0], clear: [-4, -2, 1, 4, 3] };
+
+  const state = {
+    level: 0.45, feedback: 0.42, tk: 0.6, mode: 2,
+    level2: 0.35, feedback2: 0.2, tk2: 0.5, mode2: 1,
+    dual: false, pingPong: false, hold: false,
+    volume: 1.2, gate: 0.1, micBoost: 0, outBoost: 0,
+    myVoice: true, monitor: true, fxOn: true,
+    eqOn: true, eq: [0, 0, 0, 0, 0], eqLive: true, eqFile: true,
+    loopFile: false, before: false, clear: true
+  };
+  const PRESET_KEYS = ['level', 'feedback', 'tk', 'mode', 'level2', 'feedback2', 'tk2', 'mode2', 'dual', 'pingPong', 'eqOn', 'eq'];
+
+  const timeSec = s => { const m = modeList(s)[Math.round(state['mode' + s])]; return m.min * Math.pow(m.max / m.min, state['tk' + s]); };
+  const setTimeSec = (s, sec) => {
+    const m = modeList(s)[Math.round(state['mode' + s])];
+    sec = Math.min(m.max, Math.max(m.min, sec));
+    state['tk' + s] = Math.log(sec / m.min) / Math.log(m.max / m.min);
+  };
+  const tkFor = (list, idx, sec) => { const m = list[idx]; return Math.log(Math.min(m.max, Math.max(m.min, sec)) / m.min) / Math.log(m.max / m.min); };
+
+  /* ---------- Audio engine (used for live, file and offline save) ---------- */
+  function makeImpulse(c, sec = 2.5, decay = 2.3) {
+    const len = Math.floor(c.sampleRate * sec);
+    const buf = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return buf;
+  }
+  function createEngine(c) {
+    const e = { c };
+    const g = () => c.createGain();
+    const lp = () => { const f = c.createBiquadFilter(); f.type = 'lowpass'; return f; };
+    e.input = g();
+    e.hp = c.createBiquadFilter(); e.hp.type = 'highpass'; e.hp.frequency.value = 70;   // removes rumble
+    e.eq = EQ_F.map((f, i) => {
+      const b = c.createBiquadFilter();
+      b.type = i === 0 ? 'lowshelf' : i === 4 ? 'highshelf' : 'peaking';
+      b.frequency.value = f; b.Q.value = 1.1; return b;
+    });
+    e.gate = g();
+    e.input.connect(e.hp);
+    let prev = e.hp;
+    e.eq.forEach(b => { prev.connect(b); prev = b; });
+    e.pres = c.createBiquadFilter(); e.pres.type = 'peaking'; e.pres.frequency.value = 3200; e.pres.Q.value = 0.9;
+    prev.connect(e.pres); e.pres.connect(e.gate);
+
+    e.sum = g(); e.master = g(); e.safe = g();
+    e.comp = c.createDynamicsCompressor();
+    e.comp.threshold.value = -3; e.comp.knee.value = 3; e.comp.ratio.value = 20;   // gentle safety limiter
+    e.comp.attack.value = 0.002; e.comp.release.value = 0.08;
+    e.out = g();
+    e.sum.connect(e.master); e.master.connect(e.safe); e.safe.connect(e.comp); e.comp.connect(e.out);
+
+    e.dry = g(); e.gate.connect(e.dry); e.dry.connect(e.sum);
+
+    // LONG delay
+    e.inL = g(); e.dL = c.createDelay(3.5); e.dR = c.createDelay(3.5);
+    e.lpL = lp(); e.fbL = g(); e.wetL = g();
+    e.gate.connect(e.inL); e.inL.connect(e.dL); e.dL.connect(e.lpL); e.lpL.connect(e.fbL); e.fbL.connect(e.dL);
+    e.lpL.connect(e.wetL); e.wetL.connect(e.sum);
+    const merger = c.createChannelMerger(2); e.panL = g(); e.panR = g();
+    e.lpL.connect(e.dR); e.dL.connect(e.panL); e.dR.connect(e.panR);
+    e.panL.connect(merger, 0, 0); e.panR.connect(merger, 0, 1); merger.connect(e.sum);
+    e.rev = c.createConvolver(); e.rev.buffer = makeImpulse(c); e.revGain = g();
+    e.lpL.connect(e.rev); e.rev.connect(e.revGain); e.revGain.connect(e.sum);
+    e.lfo = c.createOscillator(); e.lfo.frequency.value = 0.8; e.lfoGain = g(); e.lfoGain.gain.value = 0;
+    e.lfo.connect(e.lfoGain); e.lfoGain.connect(e.dL.delayTime); e.lfoGain.connect(e.dR.delayTime); e.lfo.start();
+
+    // SHORT delay (Dual)
+    e.inS = g(); e.dS = c.createDelay(1.5); e.lpS = lp(); e.fbS = g(); e.wetS = g();
+    e.gate.connect(e.inS); e.inS.connect(e.dS); e.dS.connect(e.lpS); e.lpS.connect(e.fbS); e.fbS.connect(e.dS);
+    e.lpS.connect(e.wetS); e.wetS.connect(e.sum);
+
+    e.apply = ctl => {
+      const off = typeof OfflineAudioContext !== 'undefined' && c instanceof OfflineAudioContext;
+      const t = c.currentTime;
+      const S = (p, v, tc = 0.04) => { if (off) p.value = v; else p.setTargetAtTime(v, t, tc); };
+      const fx = state.fxOn && ctl.fx;
+      const wet = fx ? state.level : 0;
+      const mL = MODES[Math.round(state.mode)], tL = timeSec('');
+      const hold = state.hold && fx && !ctl.off;
+      S(e.dry.gain, ctl.dry ? 1 : 0);
+      S(e.hp.frequency, ctl.clear ? 110 : 70, 0.05);
+      S(e.pres.gain, ctl.clear ? 3 : 0, 0.05);
+      S(e.master.gain, state.volume * Math.pow(10, state.outBoost / 20));
+      e.eq.forEach((b, i) => S(b.gain, state.eqOn && ctl.eq ? state.eq[i] : 0, 0.05));
+      S(e.lpL.frequency, mL.filter, 0.05);
+      S(e.inL.gain, hold ? 0 : 1, 0.03);
+      S(e.fbL.gain, fx ? (hold ? 0.97 : state.feedback) : 0, 0.05);
+      S(e.revGain.gain, wet * mL.rev, 0.05);
+      S(e.lfoGain.gain, Math.round(state.mode) === 4 ? Math.min(0.004, tL * 0.15) : 0, 0.05);
+      if (state.pingPong) {
+        S(e.dL.delayTime, tL * 0.75, 0.05); S(e.dR.delayTime, tL, 0.05);
+        S(e.wetL.gain, 0); S(e.panL.gain, wet); S(e.panR.gain, wet);
+      } else {
+        S(e.dL.delayTime, tL, 0.05); S(e.dR.delayTime, tL, 0.05);
+        S(e.wetL.gain, wet); S(e.panL.gain, 0); S(e.panR.gain, 0);
+      }
+      const sOn = fx && state.dual;
+      const mS = SHORT_MODES[Math.round(state.mode2)];
+      S(e.dS.delayTime, timeSec('2'), 0.05);
+      S(e.lpS.frequency, mS.filter, 0.05);
+      S(e.inS.gain, sOn ? 1 : 0, 0.03);
+      S(e.fbS.gain, sOn ? state.feedback2 : 0, 0.05);
+      S(e.wetS.gain, sOn ? state.level2 : 0, 0.04);
+    };
+    return e;
+  }
+
+  /* ---------- Live audio context ---------- */
+  let ctx, eng, micGain, monGain, recDest, inAn, outAn, src, stream, fileNode, wake;
+  let running = false, recording = false, recorder, chunks = [];
+  let clipUntil = 0, gateOpenUntil = 0, loudFrames = 0, guardUntil = 0;
+  let bufIn, bufOut;
+
+  function ensureCtx() {
+    if (ctx) { ctx.resume(); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    eng = createEngine(ctx);
+    micGain = ctx.createGain(); micGain.connect(eng.input);
+    monGain = ctx.createGain(); recDest = ctx.createMediaStreamDestination();
+    eng.out.connect(monGain); monGain.connect(ctx.destination); eng.out.connect(recDest);
+    inAn = ctx.createAnalyser(); outAn = ctx.createAnalyser();
+    eng.input.connect(inAn); eng.out.connect(outAn);
+    bufIn = new Float32Array(inAn.fftSize); bufOut = new Float32Array(outAn.fftSize);
+    applyAudio();
+    tick();
+  }
+  const rmsOf = a => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * a[i]; return Math.sqrt(s / a.length); };
+
+  function applyAudio() {
+    if (!eng) return;
+    const fileOnly = !running;
+    eng.apply({
+      fx: running ? true : !state.before,
+      eq: running ? state.eqLive : state.eqFile,
+      dry: running ? state.myVoice : true,
+      clear: running && state.clear
+    });
+    micGain.gain.setTargetAtTime(Math.pow(10, state.micBoost / 20), ctx.currentTime, 0.04);
+    monGain.gain.setTargetAtTime(running && !state.monitor ? 0 : 1, ctx.currentTime, 0.04);
+    if (fileOnly) eng.gate.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
+  }
+
+  function tick() {
+    requestAnimationFrame(tick);
+    if (!ctx) return;
+    inAn.getFloatTimeDomainData(bufIn); outAn.getFloatTimeDomainData(bufOut);
+    const rin = rmsOf(bufIn), rout = rmsOf(bufOut);
+    $('inMeter').style.width = Math.min(100, rin * 500) + '%';
+    $('outMeter').style.width = Math.min(100, rout * 500) + '%';
+    const now = performance.now();
+    if (running) {
+      // noise gate: real loudness (RMS), stays open 400 ms after the voice stops
+      if (rin >= state.gate * 0.05) gateOpenUntil = now + 700;
+      const open = state.gate === 0 || now < gateOpenUntil;
+      eng.gate.gain.setTargetAtTime(open ? 1 : 0.05, ctx.currentTime, open ? 0.008 : 0.12);
+      let pk = 0; for (let i = 0; i < bufIn.length; i++) { const v = Math.abs(bufIn[i]); if (v > pk) pk = v; }
+      if (pk > 0.97) clipUntil = now + 2500;
+      $('clipLine').textContent = now < clipUntil ? 'Mic is too loud and distorting. Lower MIC BOOST or hold the mic a little farther.' : '';
+      // feedback (whistle) protection
+      if (!guardUntil) {
+        loudFrames = rout > 0.45 ? loudFrames + 1 : Math.max(0, loudFrames - 2);
+        if (loudFrames > 30) {
+          eng.safe.gain.setTargetAtTime(0.08, ctx.currentTime, 0.02);
+          guardUntil = now + 2000; loudFrames = 0;
+          $('statusLine').textContent = 'Feedback blocked. Keep the mic away from the speaker.';
+        }
+      } else if (now > guardUntil) {
+        eng.safe.gain.setTargetAtTime(1, ctx.currentTime, 0.3); guardUntil = 0;
+        $('statusLine').textContent = 'LIVE — wired earphones recommended.';
+      }
+    }
+  }
+  setInterval(() => {
+    if (ctx && running) {
+      const ms = Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000);
+      $('latLine').textContent = 'Latency ~' + ms + ' ms' + (ms > 120 ? ' — Bluetooth? Use wired earphones.' : '');
+    }
+  }, 1000);
+
+  async function startLive() {
+    try {
+      ensureCtx();
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: 0 }
+      });
+      src = ctx.createMediaStreamSource(stream);
+      src.connect(micGain);
+      running = true;
+      try { wake = await navigator.wakeLock.request('screen'); } catch {}
+      $('startBtn').textContent = 'STOP LIVE';
+      $('startBtn').classList.remove('primary'); $('startBtn').classList.add('red');
+      $('statusLine').textContent = 'LIVE — wired earphones recommended.';
+      syncUI();
+      return true;
+    } catch {
+      $('statusLine').textContent = 'Please allow the microphone (the app must open over HTTPS).';
+      return false;
+    }
+  }
+  function stopLive() {
+    if (recording) stopRec();
+    try { stream.getTracks().forEach(t => t.stop()); src.disconnect(); } catch {}
+    try { wake && wake.release(); } catch {}
+    running = false;
+    $('startBtn').textContent = 'START LIVE';
+    $('startBtn').classList.add('primary'); $('startBtn').classList.remove('red');
+    $('statusLine').textContent = 'Stopped.'; $('latLine').textContent = '';
+    syncUI();
+  }
+  $('startBtn').onclick = () => (running ? stopLive() : startLive());
+
+  /* ---------- Recording (saved as WAV so it plays and shares everywhere) ---------- */
+  function encodeWav(buf) {
+    const ch = buf.numberOfChannels, len = buf.length, sr = buf.sampleRate;
+    const data = new DataView(new ArrayBuffer(44 + len * ch * 2));
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) data.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); data.setUint32(4, 36 + len * ch * 2, true); w(8, 'WAVEfmt ');
+    data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, ch, true);
+    data.setUint32(24, sr, true); data.setUint32(28, sr * ch * 2, true); data.setUint16(32, ch * 2, true); data.setUint16(34, 16, true);
+    w(36, 'data'); data.setUint32(40, len * ch * 2, true);
+    const chans = []; for (let c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
+    let o = 44;
+    for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) {
+      const s = Math.max(-1, Math.min(1, chans[c][i]));
+      data.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2;
+    }
+    return new Blob([data], { type: 'audio/wav' });
+  }
+  function download(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  async function shareBlob(blob, name) {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); } catch {}
+    } else { download(blob, name); alert('Sharing is not available here, so the file was downloaded instead.'); }
+  }
+  const DB = {
+    open() { return this._p || (this._p = new Promise((res, rej) => { const r = indexedDB.open('eb2', 1); r.onupgradeneeded = () => r.result.createObjectStore('recs', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+    async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('recs', mode); const rq = fn(t.objectStore('recs')); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); }); },
+    put(rec) { return this.tx('readwrite', st => st.put(rec)); },
+    all() { return this.tx('readonly', st => st.getAll()); },
+    del(id) { return this.tx('readwrite', st => st.delete(id)); }
+  };
+  async function renderLib() {
+    let recs = []; try { recs = await DB.all(); } catch {}
+    recs.sort((a, b) => b.date - a.date);
+    document.querySelectorAll('.libList').forEach(box => {
+      box.innerHTML = '';
+      if (!recs.length) { box.className = 'libList note'; box.textContent = 'Nothing saved in the app yet.'; return; }
+      box.className = 'libList';
+      recs.forEach(r => {
+        const wrap = document.createElement('div'); wrap.className = 'out-item';
+        const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = r.name;
+        const aud = document.createElement('audio'); aud.controls = true; aud.src = URL.createObjectURL(r.blob);
+        const act = document.createElement('div'); act.className = 'out-actions';
+        const mk = (t, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = t; b.onclick = fn; act.appendChild(b); };
+        mk('SAVE TO PHONE', 'primary', () => download(r.blob, r.name));
+        mk('SHARE', '', () => shareBlob(r.blob, r.name));
+        mk('DELETE', '', async () => { if (confirm('Delete "' + r.name + '"?')) { await DB.del(r.id); renderLib(); } });
+        wrap.append(nm, aud, act); box.appendChild(wrap);
+      });
+    });
+  }
+  function outItem(blob, name) {
+    const wrap = document.createElement('div'); wrap.className = 'out-item';
+    const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = name;
+    const aud = document.createElement('audio'); aud.controls = true; aud.src = URL.createObjectURL(blob);
+    const act = document.createElement('div'); act.className = 'out-actions';
+    const hint = document.createElement('div'); hint.className = 'note';
+    const inApp = document.createElement('button'); inApp.className = 'btn primary'; inApp.textContent = 'SAVE IN APP';
+    inApp.onclick = async () => {
+      try { await DB.put({ id: 'r' + Date.now(), name, blob, date: Date.now() }); inApp.textContent = 'SAVED IN APP ✓'; inApp.disabled = true; hint.textContent = 'Saved. You can find it under SAVED IN APP below.'; renderLib(); }
+      catch { hint.textContent = 'Could not save inside the app on this browser. Use SAVE TO PHONE.'; }
+    };
+    const phone = document.createElement('button'); phone.className = 'btn'; phone.textContent = 'SAVE TO PHONE';
+    phone.onclick = () => { download(blob, name); hint.textContent = 'Sent to your phone. Check the Downloads folder.'; };
+    const sh = document.createElement('button'); sh.className = 'btn'; sh.textContent = 'SHARE'; sh.onclick = () => shareBlob(blob, name);
+    act.append(inApp, phone, sh); wrap.append(nm, aud, act, hint); return wrap;
+  }
+  async function toggleRec() {
+    if (recording) return stopRec();
+    if (!running && !(await startLive())) return;
+    chunks = [];
+    recorder = new MediaRecorder(recDest.stream);
+    recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+    recorder.onstop = async () => {
+      const raw = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      const d = new Date(), z = n => String(n).padStart(2, '0');
+      const stamp = 'EchoBox2-' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes());
+      let blob = raw, name = stamp + '.webm';
+      try { const ab = await raw.arrayBuffer(); const dec = await ctx.decodeAudioData(ab); blob = encodeWav(dec); name = stamp + '.wav'; } catch {}
+      const list = $('recList');
+      if (list.classList.contains('note')) { list.className = ''; list.style.cssText = 'display:flex;flex-direction:column;gap:8px;'; list.innerHTML = ''; }
+      list.prepend(outItem(blob, name));
+    };
+    recorder.start();
+    recording = true; syncUI();
+  }
+  function stopRec() { if (recorder && recorder.state !== 'inactive') recorder.stop(); recording = false; syncUI(); }
+  $('recBtn').onclick = toggleRec; $('pedRec').onclick = toggleRec;
+
+  /* ---------- File echo ---------- */
+  const fileEl = new Audio(); fileEl.preload = 'auto';
+  let fileObj = null, seeking = false;
+  const fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+  $('chooseBtn').onclick = () => $('fileInput').click();
+  $('fileInput').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    ensureCtx();
+    if (!fileNode) { fileNode = ctx.createMediaElementSource(fileEl); fileNode.connect(eng.input); }
+    fileObj = f; fileEl.pause();
+    fileEl.src = URL.createObjectURL(f); fileEl.loop = state.loopFile;
+    $('fileName').textContent = f.name;
+    $('playBtn').disabled = false; $('stopBtn').disabled = false; $('saveEchoBtn').disabled = false;
+    $('playBtn').textContent = 'PLAY';
+    $('panelState').textContent = 'FILE';
+  };
+  $('playBtn').onclick = () => {
+    ensureCtx();
+    if (fileEl.paused) { fileEl.play(); } else { fileEl.pause(); }
+  };
+  fileEl.onplay = () => { $('playBtn').textContent = 'PAUSE'; applyAudio(); };
+  fileEl.onpause = () => { $('playBtn').textContent = 'PLAY'; };
+  $('stopBtn').onclick = () => { fileEl.pause(); fileEl.currentTime = 0; };
+  fileEl.ontimeupdate = () => {
+    if (!seeking && fileEl.duration) $('seek').value = (fileEl.currentTime / fileEl.duration) * 1000;
+    $('curT').textContent = fmt(fileEl.currentTime); $('durT').textContent = fmt(fileEl.duration);
+  };
+  $('seek').oninput = () => { seeking = true; if (fileEl.duration) fileEl.currentTime = ($('seek').value / 1000) * fileEl.duration; };
+  $('seek').onchange = () => { seeking = false; };
+  $('repeatBtn').onclick = () => { state.loopFile = !state.loopFile; fileEl.loop = state.loopFile; syncUI(); };
+  $('baBtn').onclick = () => { state.before = !state.before; syncUI(); };
+  $('saveEchoBtn').onclick = async () => {
+    if (!fileObj) return;
+    const st = $('fileStatus'); $('saveEchoBtn').disabled = true; st.textContent = 'Making your echo file... please wait.';
+    try {
+      const ab = await fileObj.arrayBuffer();
+      const tmp = new OfflineAudioContext(2, 44100, 44100);
+      const buf = await tmp.decodeAudioData(ab);
+      const tail = Math.min(10, 2 + timeSec('') * 6);
+      const off = new OfflineAudioContext(2, Math.ceil((buf.duration + tail) * 44100), 44100);
+      const e2 = createEngine(off); e2.out.connect(off.destination);
+      const s = off.createBufferSource(); s.buffer = buf; s.connect(e2.input);
+      e2.apply({ fx: true, eq: state.eqFile, dry: true, off: true });
+      s.start();
+      const out = await off.startRendering();
+      const base = fileObj.name.replace(/\.[^.]+$/, '');
+      $('fileOut').prepend(outItem(encodeWav(out), base + '-echo.wav'));
+      st.textContent = 'Done. Download or send it below.';
+    } catch (err) { st.textContent = 'Could not read this file. Try another audio file.'; }
+    $('saveEchoBtn').disabled = false;
+  };
+
+  /* ---------- Knobs ---------- */
+  function knobBox(name, p, min, max) {
+    return `<div class="knob-box"><div class="knob-name">${name}</div>
+      <div class="knob" data-param="${p}" data-min="${min}" data-max="${max}"></div>
+      <div class="knob-val" id="val-${p}">0.0</div>
+      ${p.startsWith('tk') ? `<div class="ms-val" id="ms-${p}"></div>` : '<div class="ms-val"></div>'}</div>`;
+  }
+  function modeBox(s) {
+    const list = modeList(s), n = list.length;
+    const lbls = list.map((m, i) => `<span class="ring-lbl" data-m="mode${s}" data-i="${i}" style="--a:${-135 + i * (270 / (n - 1))}deg">${m.name}</span>`).join('');
+    return `<div class="knob-box"><div class="knob-name">MODE</div>
+      <div class="dial">${lbls}<div class="knob" data-param="mode${s}" data-min="0" data-max="${n - 1}"></div></div>
+      <div class="knob-val" id="val-mode${s}">-</div><div class="ms-val"></div></div>`;
+  }
+  const rowHTML = s => knobBox('E.LEVEL', 'level' + s, 0, 1) + knobBox('FEEDBACK', 'feedback' + s, 0, 0.88) + knobBox('TIME', 'tk' + s, 0, 1) + modeBox(s);
+  $('rowL').innerHTML = rowHTML(''); $('rowS').innerHTML = rowHTML('2');
+
+  document.querySelectorAll('.knob').forEach(knob => {
+    const p = knob.dataset.param, min = parseFloat(knob.dataset.min), max = parseFloat(knob.dataset.max);
+    let startY, startVal;
+    knob.addEventListener('pointerdown', e => {
+      startY = e.clientY; startVal = state[p];
+      knob.setPointerCapture(e.pointerId);
+      const move = ev => {
+        let v = Math.min(max, Math.max(min, startVal + ((startY - ev.clientY) / 130) * (max - min)));
+        if (p.startsWith('mode')) v = Math.round(v);
+        state[p] = v; syncUI();
+      };
+      const up = () => { knob.removeEventListener('pointermove', move); knob.removeEventListener('pointerup', up); knob.removeEventListener('pointercancel', up); };
+      knob.addEventListener('pointermove', move); knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
+    });
+  });
+
+  /* ---------- Pedal buttons ---------- */
+  let tapsL = [], tapsS = [];
+  function tapTempo(s) {
+    const now = performance.now();
+    let arr = (s ? tapsS : tapsL); arr.push(now); arr = arr.filter(t => now - t < 2500);
+    if (s) tapsS = arr; else tapsL = arr;
+    if (arr.length >= 2) {
+      setTimeSec(s, (arr[arr.length - 1] - arr[0]) / (arr.length - 1) / 1000);
+      syncUI();
+    }
+  }
+  $('tapBtn').onclick = () => tapTempo('');
+  $('tapShortBtn').onclick = () => tapTempo('2');
+  $('pedPP').onclick = () => { state.pingPong = !state.pingPong; syncUI(); };
+  $('ppSettingsBtn').onclick = $('pedPP').onclick;
+  $('holdBtn').onclick = () => { state.hold = !state.hold; syncUI(); };
+
+  document.querySelectorAll('[data-dual]').forEach(b => b.onclick = () => { state.dual = b.dataset.dual === '1'; syncUI(); });
+
+  // Footswitch: tap = effect on/off, hold = tap tempo
+  const fs = $('footswitch'); let holdTimer = null;
+  fs.addEventListener('pointerdown', () => {
+    holdTimer = setTimeout(() => { tapTempo(''); holdTimer = 'done'; }, 450);
+  });
+  fs.addEventListener('pointerup', () => {
+    if (holdTimer && holdTimer !== 'done') { clearTimeout(holdTimer); state.fxOn = !state.fxOn; syncUI(); }
+    holdTimer = null;
+  });
+  fs.addEventListener('pointerleave', () => { if (holdTimer && holdTimer !== 'done') clearTimeout(holdTimer); holdTimer = null; });
+
+  /* ---------- Live tab controls ---------- */
+  $('myVoiceBtn').onclick = () => { state.myVoice = !state.myVoice; syncUI(); };
+  $('clearBtn').onclick = () => { state.clear = !state.clear; syncUI(); };
+  $('monitorBtn').onclick = () => { state.monitor = !state.monitor; syncUI(); };
+  $('volSlider').oninput = e => { state.volume = parseFloat(e.target.value); syncUI(); };
+  $('gateSlider').oninput = e => { state.gate = parseFloat(e.target.value); syncUI(); };
+  $('micBoostSlider').oninput = e => { state.micBoost = parseFloat(e.target.value); syncUI(); };
+  $('outBoostSlider').oninput = e => { state.outBoost = parseFloat(e.target.value); syncUI(); };
+
+  /* ---------- Equalizer UI ---------- */
+  const eqCols = $('eqCols');
+  EQ_F.forEach((f, i) => {
+    const col = document.createElement('div'); col.className = 'eq-col';
+    col.innerHTML = `<div class="eq-v" id="eqv${i}">0</div><div class="eq-track" data-i="${i}"><div class="eq-thumb" id="eqt${i}"></div></div>
+      <div class="eq-f">${f >= 1000 ? f / 1000 + 'K' : f}<small>Hz</small></div>`;
+    eqCols.appendChild(col);
+  });
+  document.querySelectorAll('.eq-track').forEach(tr => {
+    const i = +tr.dataset.i;
+    const setFrom = ev => {
+      const r = tr.getBoundingClientRect();
+      state.eq[i] = Math.max(-12, Math.min(12, Math.round((1 - (ev.clientY - r.top) / r.height) * 24 - 12)));
+      syncUI();
+    };
+    tr.addEventListener('pointerdown', ev => { tr.setPointerCapture(ev.pointerId); setFrom(ev); tr.onpointermove = setFrom; });
+    tr.addEventListener('pointerup', () => { tr.onpointermove = null; });
+    tr.addEventListener('pointercancel', () => { tr.onpointermove = null; });
+  });
+  document.querySelectorAll('[data-eqp]').forEach(b => b.onclick = () => { state.eq = EQ_PRESETS[b.dataset.eqp].slice(); state.eqOn = true; syncUI(); });
+  $('eqLed').onclick = () => { state.eqOn = !state.eqOn; syncUI(); };
+  $('eqLiveSw').onclick = () => { state.eqLive = !state.eqLive; syncUI(); };
+  $('eqFileSw').onclick = () => { state.eqFile = !state.eqFile; syncUI(); };
+
+  /* ---------- Presets ---------- */
+  const BUILTIN = [
+    { id: 'b1', name: 'Naat Classic', data: { level: 0.45, feedback: 0.42, mode: 2, tk: tkFor(MODES, 2, 0.5), dual: false, pingPong: false, eq: EQ_PRESETS.naat } },
+    { id: 'b2', name: 'Masjid Hall', data: { level: 0.62, feedback: 0.58, mode: 3, tk: tkFor(MODES, 3, 0.92), dual: false, pingPong: false, eq: EQ_PRESETS.naat } },
+    { id: 'b3', name: 'Soft Echo', data: { level: 0.35, feedback: 0.25, mode: 1, tk: tkFor(MODES, 1, 0.18), dual: false, pingPong: false, eq: EQ_PRESETS.flat } },
+    { id: 'b4', name: 'Slap Back', data: { level: 0.35, feedback: 0.16, mode: 1, tk: tkFor(MODES, 1, 0.14), dual: false, pingPong: false, eq: EQ_PRESETS.clear } },
+    { id: 'b5', name: 'Analog Warm', data: { level: 0.45, feedback: 0.4, mode: 5, tk: tkFor(MODES, 5, 0.35), dual: false, pingPong: false, eq: EQ_PRESETS.bass } },
+    { id: 'b6', name: 'Dual Naat (long + short)', data: { level: 0.4, feedback: 0.35, mode: 2, tk: tkFor(MODES, 2, 0.55), level2: 0.3, feedback2: 0.15, mode2: 1, tk2: tkFor(SHORT_MODES, 1, 0.12), dual: true, pingPong: false, eq: EQ_PRESETS.naat } }
+  ];
+  let userPresets = store.get('eb2_presets', []);
+  const snapshot = () => { const d = {}; PRESET_KEYS.forEach(k => d[k] = Array.isArray(state[k]) ? state[k].slice() : state[k]); return d; };
+  function loadPreset(d) {
+    const base = { level2: 0.35, feedback2: 0.2, tk2: 0.5, mode2: 1, eqOn: true };
+    const x = Object.assign({}, base, d);
+    PRESET_KEYS.forEach(k => { if (x[k] !== undefined) state[k] = Array.isArray(x[k]) ? x[k].slice() : x[k]; });
+    syncUI();
+  }
+  const summary = d => `MODE ${MODES[Math.round(d.mode)].name} | TIME ${(d.tk * 10).toFixed(1)} | FEEDBACK ${(d.feedback / 0.88 * 10).toFixed(1)} | E.LEVEL ${(d.level * 10).toFixed(1)}${d.dual ? ' | DUAL' : ''}${d.pingPong ? ' | PING-PONG' : ''}`;
+  function renderPresets() {
+    const q = $('presetSearch').value.trim().toLowerCase();
+    const list = $('presetList'); list.innerHTML = '';
+    const all = [...userPresets.map(p => ({ ...p, mine: true })), ...BUILTIN.map(p => ({ ...p, mine: false }))];
+    all.filter(p => p.name.toLowerCase().includes(q)).forEach(p => {
+      const el = document.createElement('div'); el.className = 'preset';
+      el.innerHTML = `<div class="pn"></div><div class="ps"></div><div class="out-actions"></div>`;
+      el.querySelector('.pn').textContent = p.name;
+      if (!p.mine) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Built-in'; el.querySelector('.pn').appendChild(b); }
+      el.querySelector('.ps').textContent = summary(p.data);
+      const act = el.querySelector('.out-actions');
+      const mk = (t, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = t; b.onclick = fn; act.appendChild(b); };
+      mk('LOAD', 'primary', () => { loadPreset(p.data); $('statusLine').textContent = 'Loaded preset: ' + p.name; });
+      if (p.mine) mk('DELETE', '', () => { if (confirm('Delete "' + p.name + '"?')) { userPresets = userPresets.filter(x => x.id !== p.id); store.set('eb2_presets', userPresets); renderPresets(); } });
+      else mk('SAVE AS MINE', '', () => { userPresets.unshift({ id: 'u' + Date.now(), name: p.name, data: JSON.parse(JSON.stringify(p.data)) }); store.set('eb2_presets', userPresets); renderPresets(); });
+      mk('WHATSAPP', '', () => window.open('https://wa.me/?text=' + encodeURIComponent('Echo Box 2 preset "' + p.name + '"\n' + summary(p.data)), '_blank'));
+      list.appendChild(el);
+    });
+  }
+  $('presetSearch').oninput = renderPresets;
+  $('savePresetBtn').onclick = () => {
+    const name = (prompt('Name for this preset:', 'My preset') || '').trim();
+    if (!name) return;
+    userPresets.unshift({ id: 'u' + Date.now(), name, data: snapshot() });
+    store.set('eb2_presets', userPresets); renderPresets();
+  };
+
+  /* ---------- Themes ---------- */
+  function setTheme(t) {
+    document.body.classList.remove('theme-dark', 'theme-sage'); if (t) document.body.classList.add(t);
+    document.querySelectorAll('.theme-card').forEach(c => c.classList.toggle('selected', c.dataset.theme === t));
+    store.set('eb2_theme', t);
+  }
+  document.querySelectorAll('.theme-card').forEach(c => c.onclick = () => setTheme(c.dataset.theme));
+
+  /* ---------- Tabs ---------- */
+  let curTab = null;
+  function openTab(name) {
+    curTab = curTab === name ? null : name;
+    document.querySelectorAll('.tab').forEach(t => {
+      const on = t.dataset.tab === curTab; t.classList.toggle('on', on);
+      if (on) $('sheetTitle').textContent = t.textContent.trim();
+    });
+    document.querySelectorAll('.tab-card').forEach(c => c.classList.toggle('open', c.id === 'tab-' + curTab));
+    $('sheet').classList.toggle('open', !!curTab);
+    document.body.classList.toggle('sheet-open', !!curTab);
+  }
+  $('sheetClose').onclick = () => openTab(curTab);
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => openTab(t.dataset.tab));
+
+  /* ---------- UI sync ---------- */
+  function syncUI() {
+    document.body.classList.toggle('dual', state.dual);
+    document.querySelectorAll('[data-dual]').forEach(b => b.classList.toggle('on', (b.dataset.dual === '1') === state.dual));
+    document.querySelectorAll('.knob').forEach(k => {
+      const p = k.dataset.param, min = parseFloat(k.dataset.min), max = parseFloat(k.dataset.max);
+      const pct = (state[p] - min) / (max - min);
+      k.style.transform = `rotate(${-135 + pct * 270}deg)`;
+      const lbl = $('val-' + p);
+      if (p.startsWith('mode')) lbl.textContent = modeList(p.slice(4))[Math.round(state[p])].name;
+      else lbl.textContent = (pct * 10).toFixed(1);
+      if (p.startsWith('tk')) $('ms-' + p).textContent = Math.round(timeSec(p.slice(2)) * 1000) + ' ms';
+    });
+    document.querySelectorAll('.ring-lbl').forEach(l => l.classList.toggle('active', +l.dataset.i === Math.round(state[l.dataset.m])));
+    $('myVoiceBtn').textContent = 'MY VOICE: ' + (state.myVoice ? 'ON' : 'OFF'); $('myVoiceBtn').classList.toggle('on', state.myVoice);
+    $('monitorBtn').textContent = 'LIVE SOUND: ' + (state.monitor ? 'ON' : 'OFF'); $('monitorBtn').classList.toggle('on', state.monitor);
+    $('clearBtn').textContent = 'CLEAR VOICE: ' + (state.clear ? 'ON' : 'OFF'); $('clearBtn').classList.toggle('on', state.clear);
+    $('volSlider').value = state.volume; $('volVal').textContent = state.volume.toFixed(1) + 'x';
+    $('gateSlider').value = state.gate; $('gateVal').textContent = Math.round(state.gate * 100) + '%';
+    $('micBoostSlider').value = state.micBoost; $('micBoostVal').textContent = '+' + state.micBoost + ' dB';
+    $('outBoostSlider').value = state.outBoost; $('outBoostVal').textContent = '+' + state.outBoost + ' dB';
+    const pp = 'PING-PONG (stereo): ' + (state.pingPong ? 'ON' : 'OFF');
+    $('ppSettingsBtn').textContent = pp; $('ppSettingsBtn').classList.toggle('on', state.pingPong);
+    $('pedPP').classList.toggle('on', state.pingPong);
+    $('holdBtn').classList.toggle('on', state.hold);
+    $('pedRec').classList.toggle('on', recording);
+    $('recBtn').textContent = recording ? '■ STOP REC' : '• REC'; $('recBtn').classList.toggle('live', recording);
+    $('fxStateText').textContent = state.fxOn ? 'EFFECT ON' : 'EFFECT OFF';
+    $('footswitch').classList.toggle('off', !state.fxOn);
+    $('ppState').textContent = state.pingPong ? '(ON)' : '(OFF)';
+    $('tapState').textContent = '(' + Math.round(timeSec('') * 1000) + ' ms)';
+    $('led').classList.toggle('on', (running || !fileEl.paused) && state.fxOn);
+    $('repeatBtn').textContent = 'REPEAT: ' + (state.loopFile ? 'ON' : 'OFF'); $('repeatBtn').classList.toggle('on', state.loopFile);
+    $('baBtn').textContent = state.before ? 'BEFORE (original)' : 'AFTER (echo)'; $('baBtn').classList.toggle('on', !state.before);
+    $('panelState').textContent = (running ? 'LIVE' : (fileObj ? 'FILE' : 'IDLE')) + (state.hold ? ' · HOLD' : '');
+    state.eq.forEach((v, i) => {
+      $('eqv' + i).textContent = (v > 0 ? '+' : '') + v;
+      $('eqt' + i).style.top = ((1 - (v + 12) / 24) * 100) + '%';
+    });
+    $('eqLed').classList.toggle('on', state.eqOn);
+    $('eqLiveSw').classList.toggle('on', state.eqLive); $('eqFileSw').classList.toggle('on', state.eqFile);
+    document.querySelectorAll('[data-eqp]').forEach(b => b.classList.toggle('active', JSON.stringify(EQ_PRESETS[b.dataset.eqp]) === JSON.stringify(state.eq)));
+    if (state.dual !== lastDual) { lastDual = state.dual; requestAnimationFrame(fit); }
+    applyAudio();
+  }
+
+  /* ---------- Welcome screens ---------- */
+  const PAGES = [
+    { icon: '🎙', title: 'Why this app', html: '<p>Echo Box 2 is made for <b>naat khwans</b>. The delay / echo pedal you hear in a studio is now inside your phone. Plug in earphones, set the echo and start reciting.</p>' },
+    { icon: '〰', title: 'What it does', html: '<ul><li><b>Live mic:</b> instant echo on your voice.</li><li><b>REC:</b> record your recitation and send it.</li><li><b>File echo:</b> add echo to any audio or video file and save it.</li><li><b>Presets:</b> keep your favourite settings.</li><li><b>Equalizer:</b> 5 bands to shape your voice.</li><li><b>Dual delay:</b> a LONG and a SHORT echo at the same time.</li><li>Works without internet after the first open.</li></ul>' },
+    { icon: '☰', title: 'How to use it', html: '<ol><li>Plug in wired earphones.</li><li>Set <b>E.LEVEL</b>, <b>FEEDBACK</b>, <b>TIME</b> and <b>MODE</b>. Drag a knob up or down.</li><li>Open <b>LIVE MIC</b> and press <b>START LIVE</b>.</li><li>Press <b>REC</b> and recite.</li><li>Press <b>STOP REC</b>, then <b>SEND / SHARE</b>.</li><li>Save a good setting in <b>PRESETS</b>.</li></ol>' },
+    { icon: '💡', title: 'Useful tips', html: '<ul><li>Use <b>wired</b> earphones or an aux speaker. Bluetooth adds delay.</li><li>Keep the mic away from the speaker, or it will whistle.</li><li>For naat, MODE <b>800ms</b> with TIME around 400 to 600 ms works well.</li><li>Keep FEEDBACK low, or the echo gets too thick.</li><li>Hold the big footswitch to set the tempo. Tap it to switch the effect on or off.</li></ul><div class="made">Made by Junaid Razvi</div>' }
+  ];
+  let wi = 0;
+  function renderWelcome() {
+    const p = PAGES[wi];
+    $('wIcon').textContent = p.icon; $('wTitle').textContent = p.title; $('wBody').innerHTML = p.html;
+    $('wDots').innerHTML = PAGES.map((_, i) => `<i class="${i === wi ? 'on' : ''}"></i>`).join('');
+    $('wBack').style.display = wi ? '' : 'none';
+    $('wNext').textContent = wi === PAGES.length - 1 ? 'Start' : 'Next';
+  }
+  function openWelcome() { wi = 0; renderWelcome(); $('welcome').classList.add('open'); }
+  function closeWelcome() { $('welcome').classList.remove('open'); store.set('eb2_seen', 1); }
+  $('wNext').onclick = () => { if (wi >= PAGES.length - 1) closeWelcome(); else { wi++; renderWelcome(); } };
+  $('wBack').onclick = () => { wi = Math.max(0, wi - 1); renderWelcome(); };
+  $('wSkip').onclick = closeWelcome;
+  $('guideBtn').onclick = openWelcome; $('guideBtn2').onclick = openWelcome;
+
+  let lastDual = null;
+  function fit() {
+    const wrap = $('fitWrap'), f = $('fit'), fsw = $('footswitch');
+    fsw.style.height = '';
+    let natH = f.firstElementChild.offsetHeight + 18;
+    const R = $('tabbar').offsetHeight + 14;
+    document.body.style.setProperty('--R', R + 'px');
+    const availW = document.documentElement.clientWidth - 16;
+    const top = wrap.getBoundingClientRect().top + window.scrollY;
+    const availH = window.innerHeight - top - R;
+    let sc = Math.min(availW / 390, 1.5);
+    if (!state.dual) {
+      const scH = availH / natH;
+      if (scH < sc) sc = scH;                       // short screen: shrink so the whole pedal fits
+      else {                                        // tall screen: use the spare height on a taller footswitch
+        const extra = Math.min(260, availH / sc - natH);
+        if (extra > 0) { fsw.style.height = (128 + extra) + 'px'; natH += extra; }
+      }
+    }
+    sc = Math.max(0.5, sc);
+    f.style.transform = 'scale(' + sc + ')';
+    wrap.style.width = 390 * sc + 'px'; wrap.style.height = natH * sc + 'px';
+  }
+  window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 250));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+
+  document.addEventListener('visibilitychange', () => { if (ctx && !document.hidden) ctx.resume(); });
+
+  /* ---------- Start ---------- */
+  setTheme(store.get('eb2_theme', ''));
+  renderPresets(); syncUI(); fit(); setTimeout(fit, 300); renderLib();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  if (!store.get('eb2_seen', 0)) openWelcome();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
