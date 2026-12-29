@@ -558,7 +558,7 @@
     const g = () => c.createGain();
     const lp = () => { const f = c.createBiquadFilter(); f.type = 'lowpass'; return f; };
     e.input = g();
-    e.hp = c.createBiquadFilter(); e.hp.type = 'highpass'; e.hp.frequency.value = 70;   // removes rumble
+    e.hp = c.createBiquadFilter(); e.hp.type = 'highpass'; e.hp.frequency.value = 70;
     e.eq = EQ_F.map((f, i) => {
       const b = c.createBiquadFilter();
       b.type = i === 0 ? 'lowshelf' : i === 4 ? 'highshelf' : 'peaking';
@@ -573,8 +573,8 @@
 
     e.sum = g(); e.master = g(); e.safe = g();
     e.comp = c.createDynamicsCompressor();
-    e.comp.threshold.value = -3; e.comp.knee.value = 3; e.comp.ratio.value = 20;   // gentle safety limiter
-    e.comp.attack.value = 0.002; e.comp.release.value = 0.08;
+    e.comp.threshold.value = -3; e.comp.knee.value = 3; e.comp.ratio.value = 20;
+    e.comp.attack.value = 0.001; e.comp.release.value = 0.05;
     e.out = g();
     e.sum.connect(e.master); e.master.connect(e.safe); e.safe.connect(e.comp); e.comp.connect(e.out);
 
@@ -601,35 +601,35 @@
     e.apply = ctl => {
       const off = typeof OfflineAudioContext !== 'undefined' && c instanceof OfflineAudioContext;
       const t = c.currentTime;
-      const S = (p, v, tc = 0.04) => { if (off) p.value = v; else p.setTargetAtTime(v, t, tc); };
+      const S = (p, v, tc = 0.015) => { if (off) p.value = v; else p.setTargetAtTime(v, t, tc); };
       const fx = state.fxOn && ctl.fx;
       const wet = fx ? state.level : 0;
       const mL = MODES[Math.round(state.mode)], tL = timeSec('');
       const hold = state.hold && fx && !ctl.off;
-      S(e.dry.gain, ctl.dry ? 1 : 0);
-      S(e.hp.frequency, ctl.clear ? 110 : 70, 0.05);
-      S(e.pres.gain, ctl.clear ? 3 : 0, 0.05);
-      S(e.master.gain, state.volume * Math.pow(10, state.outBoost / 20));
-      e.eq.forEach((b, i) => S(b.gain, state.eqOn && ctl.eq ? state.eq[i] : 0, 0.05));
-      S(e.lpL.frequency, mL.filter, 0.05);
-      S(e.inL.gain, hold ? 0 : 1, 0.03);
-      S(e.fbL.gain, fx ? (hold ? 0.97 : state.feedback) : 0, 0.05);
-      S(e.revGain.gain, wet * mL.rev, 0.05);
-      S(e.lfoGain.gain, Math.round(state.mode) === 4 ? Math.min(0.004, tL * 0.15) : 0, 0.05);
+      S(e.dry.gain, ctl.dry ? 1 : 0, 0.008);
+      S(e.hp.frequency, ctl.clear ? 110 : 70, 0.02);
+      S(e.pres.gain, ctl.clear ? 3 : 0, 0.02);
+      S(e.master.gain, state.volume * Math.pow(10, state.outBoost / 20), 0.015);
+      e.eq.forEach((b, i) => S(b.gain, state.eqOn && ctl.eq ? state.eq[i] : 0, 0.02));
+      S(e.lpL.frequency, mL.filter, 0.02);
+      S(e.inL.gain, hold ? 0 : 1, 0.01);
+      S(e.fbL.gain, fx ? (hold ? 0.97 : state.feedback) : 0, 0.02);
+      S(e.revGain.gain, wet * mL.rev, 0.02);
+      S(e.lfoGain.gain, Math.round(state.mode) === 4 ? Math.min(0.004, tL * 0.15) : 0, 0.02);
       if (state.pingPong) {
-        S(e.dL.delayTime, tL * 0.75, 0.05); S(e.dR.delayTime, tL, 0.05);
-        S(e.wetL.gain, 0); S(e.panL.gain, wet); S(e.panR.gain, wet);
+        S(e.dL.delayTime, tL * 0.75, 0.02); S(e.dR.delayTime, tL, 0.02);
+        S(e.wetL.gain, 0, 0.01); S(e.panL.gain, wet, 0.01); S(e.panR.gain, wet, 0.01);
       } else {
-        S(e.dL.delayTime, tL, 0.05); S(e.dR.delayTime, tL, 0.05);
-        S(e.wetL.gain, wet); S(e.panL.gain, 0); S(e.panR.gain, 0);
+        S(e.dL.delayTime, tL, 0.02); S(e.dR.delayTime, tL, 0.02);
+        S(e.wetL.gain, wet, 0.01); S(e.panL.gain, 0, 0.01); S(e.panR.gain, 0, 0.01);
       }
       const sOn = fx && state.dual;
       const mS = SHORT_MODES[Math.round(state.mode2)];
-      S(e.dS.delayTime, timeSec('2'), 0.05);
-      S(e.lpS.frequency, mS.filter, 0.05);
-      S(e.inS.gain, sOn ? 1 : 0, 0.03);
-      S(e.fbS.gain, sOn ? state.feedback2 : 0, 0.05);
-      S(e.wetS.gain, sOn ? state.level2 : 0, 0.04);
+      S(e.dS.delayTime, timeSec('2'), 0.02);
+      S(e.lpS.frequency, mS.filter, 0.02);
+      S(e.inS.gain, sOn ? 1 : 0, 0.01);
+      S(e.fbS.gain, sOn ? state.feedback2 : 0, 0.02);
+      S(e.wetS.gain, sOn ? state.level2 : 0, 0.012);
     };
     return e;
   }
@@ -642,18 +642,19 @@
 
   function ensureCtx() {
     if (ctx) { ctx.resume(); return; }
-    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    ctx = new AudioCtx({ latencyHint: 'interactive' });
     eng = createEngine(ctx);
     micGain = ctx.createGain(); micGain.connect(eng.input);
     monGain = ctx.createGain(); recDest = ctx.createMediaStreamDestination();
     eng.out.connect(monGain); monGain.connect(ctx.destination); eng.out.connect(recDest);
     inAn = ctx.createAnalyser(); outAn = ctx.createAnalyser();
+    inAn.fftSize = 256; outAn.fftSize = 256;
     eng.input.connect(inAn); eng.out.connect(outAn);
     bufIn = new Float32Array(inAn.fftSize); bufOut = new Float32Array(outAn.fftSize);
     applyAudio();
     tick();
   }
-  const rmsOf = a => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * a[i]; return Math.sqrt(s / a.length); };
 
   function applyAudio() {
     if (!eng) return;
@@ -664,37 +665,44 @@
       dry: running ? state.myVoice : true,
       clear: running && state.clear
     });
-    micGain.gain.setTargetAtTime(Math.pow(10, state.micBoost / 20), ctx.currentTime, 0.04);
-    monGain.gain.setTargetAtTime(running && !state.monitor ? 0 : 1, ctx.currentTime, 0.04);
-    if (fileOnly) eng.gate.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
+    micGain.gain.setTargetAtTime(Math.pow(10, state.micBoost / 20), ctx.currentTime, 0.015);
+    monGain.gain.setTargetAtTime(running && !state.monitor ? 0 : 1, ctx.currentTime, 0.008);
+    if (fileOnly) eng.gate.gain.setTargetAtTime(1, ctx.currentTime, 0.008);
   }
 
   function tick() {
     requestAnimationFrame(tick);
     if (!ctx) return;
     inAn.getFloatTimeDomainData(bufIn); outAn.getFloatTimeDomainData(bufOut);
-    const rin = rmsOf(bufIn), rout = rmsOf(bufOut);
+    let sumIn = 0, pk = 0;
+    for (let i = 0; i < bufIn.length; i++) {
+      const v = bufIn[i];
+      sumIn += v * v;
+      const av = v < 0 ? -v : v;
+      if (av > pk) pk = av;
+    }
+    const rin = Math.sqrt(sumIn / bufIn.length);
+    let sumOut = 0;
+    for (let i = 0; i < bufOut.length; i++) { const v = bufOut[i]; sumOut += v * v; }
+    const rout = Math.sqrt(sumOut / bufOut.length);
     $('inMeter').style.width = Math.min(100, rin * 500) + '%';
     $('outMeter').style.width = Math.min(100, rout * 500) + '%';
     const now = performance.now();
     if (running) {
-      // noise gate: real loudness (RMS), stays open 400 ms after the voice stops
       if (rin >= state.gate * 0.05) gateOpenUntil = now + 700;
       const open = state.gate === 0 || now < gateOpenUntil;
-      eng.gate.gain.setTargetAtTime(open ? 1 : 0.05, ctx.currentTime, open ? 0.008 : 0.12);
-      let pk = 0; for (let i = 0; i < bufIn.length; i++) { const v = Math.abs(bufIn[i]); if (v > pk) pk = v; }
+      eng.gate.gain.setTargetAtTime(open ? 1 : 0.05, ctx.currentTime, open ? 0.004 : 0.08);
       if (pk > 0.97) clipUntil = now + 2500;
       $('clipLine').textContent = now < clipUntil ? 'Mic is too loud and distorting. Lower MIC BOOST or hold the mic a little farther.' : '';
-      // feedback (whistle) protection
       if (!guardUntil) {
         loudFrames = rout > 0.45 ? loudFrames + 1 : Math.max(0, loudFrames - 2);
         if (loudFrames > 30) {
-          eng.safe.gain.setTargetAtTime(0.08, ctx.currentTime, 0.02);
+          eng.safe.gain.setTargetAtTime(0.08, ctx.currentTime, 0.01);
           guardUntil = now + 2000; loudFrames = 0;
           $('statusLine').textContent = 'Feedback blocked. Keep the mic away from the speaker.';
         }
       } else if (now > guardUntil) {
-        eng.safe.gain.setTargetAtTime(1, ctx.currentTime, 0.3); guardUntil = 0;
+        eng.safe.gain.setTargetAtTime(1, ctx.currentTime, 0.2); guardUntil = 0;
         $('statusLine').textContent = 'LIVE — wired earphones recommended.';
       }
     }
@@ -710,7 +718,7 @@
     try {
       ensureCtx();
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: 0 }
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, latency: 0 }
       });
       src = ctx.createMediaStreamSource(stream);
       src.connect(micGain);
@@ -1127,8 +1135,8 @@
     let sc = Math.min(availW / 390, 1.5);
     if (!state.dual) {
       const scH = availH / natH;
-      if (scH < sc) sc = scH;                       // short screen: shrink so the whole pedal fits
-      else {                                        // tall screen: use the spare height on a taller footswitch
+      if (scH < sc) sc = scH;
+      else {
         const extra = Math.min(260, availH / sc - natH);
         if (extra > 0) { fsw.style.height = (128 + extra) + 'px'; natH += extra; }
       }
